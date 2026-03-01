@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Send Tip - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="row">
+        <div class="col-lg-6 mx-auto">
+            <!-- Header -->
+            <div class="binance-card mb-4" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-coins me-2" style="color: var(--primary-orange);"></i>Send Tip</h5>
+                </div>
+            </div>
+
+            <!-- User Info Card -->
+            <div class="binance-card mb-4 text-center" data-aos="fade-up">
+                <div class="card-body">
+                    <div class="user-avatar mx-auto mb-3" style="width: 80px; height: 80px;">
+                        {% if receiver.profile.profile_picture %}
+                            <img src="{{ receiver.profile.profile_picture.url }}" alt="{{ receiver.username }}">
+                        {% else %}
+                            <i class="fas fa-user fa-3x"></i>
+                        {% endif %}
+                    </div>
+                    <h3>{{ receiver.username }}</h3>
+                    <p class="text-white-50">Member since {{ receiver.date_joined|date:"F Y" }}</p>
+                    
+                    <div class="d-flex justify-content-center gap-4">
+                        <div>
+                            <div class="fw-bold">{{ receiver.posts.count }}</div>
+                            <small class="text-white-50">Posts</small>
+                        </div>
+                        <div>
+                            <div class="fw-bold">{{ receiver.followers.count }}</div>
+                            <small class="text-white-50">Followers</small>
+                        </div>
+                        <div>
+                            <div class="fw-bold">{{ receiver.total_earnings|default:"0" }}</div>
+                            <small class="text-white-50">Earned</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tip Form -->
+            <div class="binance-card" data-aos="fade-up">
+                <div class="card-body">
+                    <!-- Balance Info -->
+                    <div class="alert alert-info mb-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-wallet me-2"></i>Your Balance:</span>
+                            <span class="fw-bold">${{ user.available_balance|default:"0.00" }}</span>
+                        </div>
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <!-- Amount Selection -->
+                        <div class="mb-4">
+                            <label class="form-label">Select Amount</label>
+                            <div class="d-flex gap-2 mb-3 flex-wrap">
+                                <button type="button" class="btn btn-glass tip-amount" data-amount="1">$1</button>
+                                <button type="button" class="btn btn-glass tip-amount" data-amount="5">$5</button>
+                                <button type="button" class="btn btn-glass tip-amount" data-amount="10">$10</button>
+                                <button type="button" class="btn btn-glass tip-amount" data-amount="25">$25</button>
+                                <button type="button" class="btn btn-glass tip-amount" data-amount="50">$50</button>
+                                <button type="button" class="btn btn-glass tip-amount" data-amount="100">$100</button>
+                            </div>
+                        </div>
+
+                        <!-- Custom Amount -->
+                        <div class="mb-4">
+                            <label class="form-label">Custom Amount (USDT)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-secondary">$</span>
+                                <input type="number" name="amount" class="form-control" step="0.01" min="0.01" required>
+                            </div>
+                        </div>
+
+                        <!-- Message -->
+                        <div class="mb-4">
+                            <label class="form-label">Message (Optional)</label>
+                            <textarea name="message" class="form-control" rows="3" placeholder="Say something nice..."></textarea>
+                        </div>
+
+                        <!-- Fee Info -->
+                        <div class="binance-card mb-4 p-3" style="background: rgba(255,165,0,0.1);">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-white-50">Tip Amount:</span>
+                                <span class="fw-bold" id="previewAmount">$0.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-white-50">Fee (1%):</span>
+                                <span class="fw-bold" id="previewFee">$0.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-white-50">Receiver Gets:</span>
+                                <span class="fw-bold price-up" id="previewNet">$0.00</span>
+                            </div>
+                        </div>
+
+                        <!-- Warning -->
+                        <div class="alert alert-warning mb-4">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Tips are non-refundable and support the content creator.
+                        </div>
+
+                        <!-- Submit Buttons -->
+                        <div class="d-flex justify-content-between">
+                            <a href="javascript:history.back()" class="btn btn-glass">Cancel</a>
+                            <button type="submit" class="btn btn-deposit">Send Tip</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Recent Tips -->
+            <div class="binance-card mt-4" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-history me-2" style="color: var(--primary-orange);"></i>Recent Tips</h5>
+                </div>
+                <div class="card-body">
+                    {% for tip in receiver.tips_received.all|slice:":5" %}
+                        <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-secondary">
+                            <div>
+                                <span class="fw-bold">{{ tip.sender.username }}</span>
+                                <small class="text-white-50 ms-2">{{ tip.created_at|timesince }} ago</small>
+                                {% if tip.message %}
+                                    <p class="small text-white-50 mb-0">"{{ tip.message }}"</p>
+                                {% endif %}
+                            </div>
+                            <span class="price-up">+${{ tip.amount }}</span>
+                        </div>
+                    {% empty %}
+                        <p class="text-center text-white-50 mb-0">No tips yet</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Preview calculations
+    $('input[name="amount"]').on('input', function() {
+        var amount = parseFloat($(this).val()) || 0;
+        var fee = amount * 0.01; // 1% fee
+        var net = amount - fee;
+        
+        $('#previewAmount').text('$' + amount.toFixed(2));
+        $('#previewFee').text('$' + fee.toFixed(2));
+        $('#previewNet').text('$' + net.toFixed(2));
+    });
+
+    // Quick amount buttons
+    $('.tip-amount').click(function() {
+        var amount = $(this).data('amount');
+        $('input[name="amount"]').val(amount).trigger('input');
+    });
+
+    // Form validation
+    $('form').submit(function(e) {
+        var amount = parseFloat($('input[name="amount"]').val());
+        var balance = {{ user.available_balance|default:"0" }};
+        
+        if (amount > balance) {
+            e.preventDefault();
+            alert('Insufficient balance! You have $' + balance.toFixed(2));
+        }
+    });
+</script>
+
+<style>
+    .user-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        overflow: hidden;
+        background: rgba(255,165,0,0.1);
+        border: 3px solid var(--primary-orange);
+    }
+    
+    .user-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    .tip-amount {
+        min-width: 60px;
+    }
+    
+    .input-group-text {
+        background: rgba(0,0,0,0.3);
+        border: 1px solid var(--glass-border);
+        color: var(--text-light);
+    }
+</style>
+{% endblock %}

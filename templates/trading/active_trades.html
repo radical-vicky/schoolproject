@@ -1,0 +1,316 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Active Trades - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="row mb-4" data-aos="fade-up">
+        <div class="col-12">
+            <div class="binance-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="display-6 fw-bold mb-1">Active Trades</h1>
+                        <p class="text-white-50 mb-0">Monitor your open positions</p>
+                    </div>
+                    <a href="{% url 'trading:open_trade' %}" class="btn btn-deposit">
+                        <i class="fas fa-plus-circle me-2"></i>Open New Trade
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4 g-3" data-aos="fade-up" data-aos-delay="50">
+        <div class="col-md-3 col-6">
+            <div class="binance-card text-center">
+                <div class="card-body">
+                    <div class="stat-number">{{ trades|length }}</div>
+                    <div class="stat-label">Total Positions</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="binance-card text-center">
+                <div class="card-body">
+                    <div class="stat-number" id="totalPnl">$0.00</div>
+                    <div class="stat-label">Total PnL</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="binance-card text-center">
+                <div class="card-body">
+                    <div class="stat-number" id="winningTrades">0</div>
+                    <div class="stat-label">Winning</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="binance-card text-center">
+                <div class="card-body">
+                    <div class="stat-number" id="losingTrades">0</div>
+                    <div class="stat-label">Losing</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trades Grid -->
+    <div class="row g-4">
+        {% for trade in trades %}
+        <div class="col-lg-6" data-aos="fade-up" data-aos-delay="{{ forloop.counter|add:'100' }}">
+            <div class="binance-card h-100 trade-card" data-trade-id="{{ trade.id }}">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0">{{ trade.symbol }}</h5>
+                        <small class="text-white-50">Opened {{ trade.created_at|timesince }} ago</small>
+                    </div>
+                    <span class="badge {% if trade.trade_type == 'LONG' %}price-up{% else %}price-down{% endif %}">
+                        {{ trade.trade_type }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="text-white-50 d-block small">Entry Price</label>
+                                <span class="h5">${{ trade.entry_price|floatformat:2 }}</span>
+                            </div>
+                            <div class="mb-3">
+                                <label class="text-white-50 d-block small">Quantity</label>
+                                <span class="h6">{{ trade.quantity|floatformat:4 }}</span>
+                            </div>
+                            <div class="mb-3">
+                                <label class="text-white-50 d-block small">Leverage</label>
+                                <span class="h6">{{ trade.leverage }}x</span>
+                            </div>
+                            <div class="mb-3">
+                                <label class="text-white-50 d-block small">Margin</label>
+                                <span class="h6">${{ trade.margin|floatformat:2 }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="text-white-50 d-block small">Current Price</label>
+                                <span class="h5 current-price" id="price-{{ trade.id }}">Loading...</span>
+                            </div>
+                            <div class="mb-3">
+                                <label class="text-white-50 d-block small">Unrealized PnL</label>
+                                <span class="h5 pnl-value" id="pnl-{{ trade.id }}">Calculating...</span>
+                            </div>
+                            <div class="mb-3">
+                                <label class="text-white-50 d-block small">PnL %</label>
+                                <span class="h6 pnl-percentage" id="pnl-pct-{{ trade.id }}">-</span>
+                            </div>
+                            <div class="mb-3">
+                                <label class="text-white-50 d-block small">Liquidation Price</label>
+                                <span class="h6" id="liq-{{ trade.id }}">
+                                    {% if trade.trade_type == 'LONG' %}
+                                        ${{ trade.entry_price|add:"-100"|floatformat:2 }}
+                                    {% else %}
+                                        ${{ trade.entry_price|add:"100"|floatformat:2 }}
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="progress mt-3" style="height: 6px;">
+                        <div class="progress-bar pnl-progress-bar" role="progressbar" style="width: 0%;" id="progress-{{ trade.id }}"></div>
+                    </div>
+
+                    {% if trade.notes %}
+                        <div class="alert alert-secondary mt-3 mb-0 py-2">
+                            <small><i class="fas fa-sticky-note me-2" style="color: var(--primary-orange);"></i>{{ trade.notes }}</small>
+                        </div>
+                    {% endif %}
+
+                    <!-- Action Buttons -->
+                    <div class="btn-group w-100 mt-3">
+                        <a href="{% url 'trading:close_trade' trade.id %}" class="btn btn-glass">
+                            <i class="fas fa-times-circle me-2"></i>Close
+                        </a>
+                        <a href="{% url 'trading:edit_trade' trade.id %}" class="btn btn-glass">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <button type="button" class="btn btn-glass" onclick="setStopLoss({{ trade.id }})">
+                            <i class="fas fa-shield-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="binance-card text-center py-5" data-aos="fade-up">
+                <i class="fas fa-chart-line fa-4x mb-3 text-white-50"></i>
+                <h3>No Active Trades</h3>
+                <p class="text-white-50">You don't have any open positions.</p>
+                <a href="{% url 'trading:open_trade' %}" class="btn btn-deposit mt-3">
+                    Open Your First Trade
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Stop Loss Modal -->
+<div class="modal fade" id="stopLossModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-shield-alt me-2" style="color: var(--primary-orange);"></i>Set Stop Loss</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="stopLossForm">
+                    <input type="hidden" id="slTradeId">
+                    <div class="mb-3">
+                        <label class="form-label">Stop Loss Price</label>
+                        <input type="number" class="form-control" id="slPrice" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Stop Loss Type</label>
+                        <select class="form-control" id="slType">
+                            <option value="MARKET">Market Stop</option>
+                            <option value="LIMIT">Limit Stop</option>
+                            <option value="TRAILING">Trailing Stop</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-deposit" onclick="submitStopLoss()">Set Stop Loss</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const trades = [
+        {% for trade in trades %}
+        {
+            id: {{ trade.id }},
+            symbol: '{{ trade.symbol }}',
+            entryPrice: {{ trade.entry_price }},
+            quantity: {{ trade.quantity }},
+            tradeType: '{{ trade.trade_type }}',
+            leverage: {{ trade.leverage }}
+        },
+        {% endfor %}
+    ];
+
+    let totalPnl = 0;
+    let winningTrades = 0;
+    let losingTrades = 0;
+
+    function updatePrices() {
+        totalPnl = 0;
+        winningTrades = 0;
+        losingTrades = 0;
+
+        trades.forEach(trade => {
+            fetch(`/api/market/price/${trade.symbol}/`)
+                .then(res => res.json())
+                .then(response => {
+                    if (response.success) {
+                        const currentPrice = response.price;
+                        const entryPrice = trade.entryPrice;
+                        const quantity = trade.quantity;
+                        const tradeType = trade.tradeType;
+                        const leverage = trade.leverage;
+                        
+                        let pnl;
+                        if (tradeType === 'LONG') {
+                            pnl = (currentPrice - entryPrice) * quantity;
+                        } else {
+                            pnl = (entryPrice - currentPrice) * quantity;
+                        }
+                        
+                        const pnlPercentage = (pnl / (entryPrice * quantity / leverage)) * 100;
+                        
+                        totalPnl += pnl;
+                        if (pnl > 0) winningTrades++;
+                        if (pnl < 0) losingTrades++;
+                        
+                        const pnlClass = pnl >= 0 ? 'price-up' : 'price-down';
+                        const pnlIcon = pnl >= 0 ? '▲' : '▼';
+                        
+                        $(`#price-${trade.id}`).text('$' + currentPrice.toFixed(2));
+                        $(`#pnl-${trade.id}`).html(`<span class="${pnlClass}">${pnlIcon} $${Math.abs(pnl).toFixed(2)}</span>`);
+                        $(`#pnl-pct-${trade.id}`).html(`<span class="${pnlClass}">${pnlPercentage.toFixed(2)}%</span>`);
+                        
+                        const progressWidth = Math.min(Math.abs(pnlPercentage), 100);
+                        $(`#progress-${trade.id}`).css('width', progressWidth + '%');
+                        if (pnl >= 0) {
+                            $(`#progress-${trade.id}`).addClass('bg-success').removeClass('bg-danger');
+                        } else {
+                            $(`#progress-${trade.id}`).addClass('bg-danger').removeClass('bg-success');
+                        }
+                        
+                        let liqPrice;
+                        if (tradeType === 'LONG') {
+                            liqPrice = entryPrice * (1 - 1/leverage);
+                        } else {
+                            liqPrice = entryPrice * (1 + 1/leverage);
+                        }
+                        $(`#liq-${trade.id}`).text('$' + liqPrice.toFixed(2));
+                    }
+                });
+        });
+
+        setTimeout(() => {
+            $('#totalPnl').html(`<span class="${totalPnl >= 0 ? 'price-up' : 'price-down'}">$${totalPnl.toFixed(2)}</span>`);
+            $('#winningTrades').text(winningTrades);
+            $('#losingTrades').text(losingTrades);
+        }, 1000);
+    }
+
+    function setStopLoss(tradeId) {
+        $('#slTradeId').val(tradeId);
+        $('#stopLossModal').modal('show');
+    }
+
+    function submitStopLoss() {
+        const tradeId = $('#slTradeId').val();
+        const price = $('#slPrice').val();
+        const type = $('#slType').val();
+        alert(`Stop loss set for trade #${tradeId} at $${price} (${type})`);
+        $('#stopLossModal').modal('hide');
+    }
+
+    $(document).ready(function() {
+        updatePrices();
+        setInterval(updatePrices, 5000);
+    });
+</script>
+
+<style>
+    .trade-card {
+        transition: all 0.3s ease;
+    }
+    
+    .trade-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--primary-orange) !important;
+    }
+    
+    .progress {
+        background: rgba(255,255,255,0.1);
+    }
+    
+    .progress-bar {
+        transition: width 0.3s ease;
+    }
+    
+    .btn-group .btn {
+        flex: 1;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+
+{% block title %}Referral Program - CryptoSignal Pro{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="display-5 fw-bold">Referral Program</h1>
+                    <p class="text-secondary">Invite friends and earn rewards</p>
+                </div>
+                <a href="{% url 'accounts:dashboard' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Back
+                </a>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="row mb-4">
+                <div class="col-md-4 mb-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3 class="mb-1">{{ referral_count|default:"0" }}</h3>
+                            <span class="text-secondary">Total Referrals</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3 class="mb-1 text-success">${{ referral_earnings|default:"0.00" }}</h3>
+                            <span class="text-secondary">Total Earnings</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3 class="mb-1">10%</h3>
+                            <span class="text-secondary">Commission</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Referral Link -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-link me-2" style="color: var(--accent-primary);"></i>Your Referral Link</h5>
+                </div>
+                <div class="card-body">
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="referralLink" 
+                               value="{{ request.build_absolute_uri }}/signup/?ref={{ user.referral_code|default:'YOUR_CODE' }}" 
+                               readonly>
+                        <button class="btn btn-primary" onclick="copyReferralLink()">
+                            <i class="fas fa-copy me-2"></i>Copy
+                        </button>
+                    </div>
+                    <small class="text-secondary mt-2 d-block">
+                        Share this link with your friends. You'll earn 10% of their trading fees forever!
+                    </small>
+                </div>
+            </div>
+
+            <!-- How It Works -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>How It Works</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 text-center mb-3">
+                            <div class="bg-dark rounded-circle d-inline-flex p-3 mb-3">
+                                <i class="fas fa-share-alt fa-2x" style="color: var(--accent-primary);"></i>
+                            </div>
+                            <h6>1. Share Your Link</h6>
+                            <small class="text-secondary">Share your unique referral link</small>
+                        </div>
+                        <div class="col-md-4 text-center mb-3">
+                            <div class="bg-dark rounded-circle d-inline-flex p-3 mb-3">
+                                <i class="fas fa-user-plus fa-2x" style="color: var(--accent-primary);"></i>
+                            </div>
+                            <h6>2. Friends Sign Up</h6>
+                            <small class="text-secondary">They create an account and verify</small>
+                        </div>
+                        <div class="col-md-4 text-center mb-3">
+                            <div class="bg-dark rounded-circle d-inline-flex p-3 mb-3">
+                                <i class="fas fa-coins fa-2x" style="color: var(--accent-primary);"></i>
+                            </div>
+                            <h6>3. Earn Rewards</h6>
+                            <small class="text-secondary">Get 10% of their fees forever</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Referrals List -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-users me-2"></i>Your Referrals</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Joined</th>
+                                    <th>Status</th>
+                                    <th>Earnings</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for referral in referrals %}
+                                    <tr>
+                                        <td>{{ referral.username }}</td>
+                                        <td>{{ referral.date_joined|date:"M d, Y" }}</td>
+                                        <td>
+                                            {% if referral.account_activated %}
+                                                <span class="badge bg-success">Active</span>
+                                            {% else %}
+                                                <span class="badge bg-warning">Pending</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-success">$0.00</td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="4" class="text-center text-secondary">
+                                            No referrals yet. Share your link to start earning!
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function copyReferralLink() {
+        var copyText = document.getElementById('referralLink');
+        copyText.select();
+        copyText.setSelectionRange(0, 99999);
+        navigator.clipboard.writeText(copyText.value);
+        
+        // Show toast notification
+        alert('Referral link copied to clipboard!');
+    }
+</script>
+{% endblock %}

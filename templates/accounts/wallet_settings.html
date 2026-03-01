@@ -1,0 +1,379 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}Wallet Settings - CryptoSignal Pro{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="display-5 fw-bold">Wallet Settings</h1>
+                    <p class="text-secondary">Manage your earnings and withdrawals</p>
+                </div>
+                <a href="{% url 'accounts:dashboard' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                </a>
+            </div>
+
+            <!-- Balance Cards -->
+            <div class="row mb-4">
+                <div class="col-md-4 mb-3">
+                    <div class="card text-center h-100">
+                        <div class="card-body">
+                            <i class="fas fa-wallet fa-2x mb-2" style="color: var(--accent-primary);"></i>
+                            <h6 class="text-secondary">Available Balance</h6>
+                            <h3 class="text-success">${{ user.available_balance|default:"0.00" }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card text-center h-100">
+                        <div class="card-body">
+                            <i class="fas fa-chart-line fa-2x mb-2" style="color: var(--success);"></i>
+                            <h6 class="text-secondary">Total Earnings</h6>
+                            <h3>${{ user.total_earnings|default:"0.00" }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card text-center h-100">
+                        <div class="card-body">
+                            <i class="fas fa-gift fa-2x mb-2" style="color: var(--warning);"></i>
+                            <h6 class="text-secondary">Pending Rewards</h6>
+                            <h3>${{ pending_earnings|default:"0.00" }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Earnings Breakdown -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie me-2" style="color: var(--success);"></i>Earnings Breakdown</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Posts Earnings</h6>
+                            <canvas id="postsEarningsChart" style="max-height: 200px;"></canvas>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Recent Earnings</h6>
+                            <div class="list-group list-group-flush bg-transparent">
+                                {% for earning in recent_earnings %}
+                                    <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <small class="text-secondary">{{ earning.created_at|date:"M d" }}</small>
+                                            <p class="mb-0">{{ earning.description|truncatechars:30 }}</p>
+                                        </div>
+                                        <span class="text-success">+${{ earning.amount|floatformat:2 }}</span>
+                                    </div>
+                                {% empty %}
+                                    <p class="text-secondary text-center">No recent earnings</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Wallet Addresses Form -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-qrcode me-2" style="color: var(--accent-primary);"></i>Cryptocurrency Wallets</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-4">
+                            <label class="form-label">USDT (ERC20) Wallet Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-secondary">
+                                    <i class="fas fa-circle text-success" style="font-size: 0.5rem;"></i>
+                                </span>
+                                <input type="text" name="usdt_wallet" class="form-control" 
+                                       value="{{ user.usdt_wallet|default:'' }}" 
+                                       placeholder="0x...">
+                            </div>
+                            <small class="text-secondary">ERC20 network address for USDT withdrawals</small>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">USDC (BEP20) Wallet Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-secondary">
+                                    <i class="fas fa-circle text-primary" style="font-size: 0.5rem;"></i>
+                                </span>
+                                <input type="text" name="usdc_wallet" class="form-control" 
+                                       value="{{ user.usdc_wallet|default:'' }}" 
+                                       placeholder="0x...">
+                            </div>
+                            <small class="text-secondary">BEP20 network address for USDC withdrawals</small>
+                        </div>
+
+                        <div class="alert alert-warning mt-3">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Important:</strong> Always double-check your wallet addresses. 
+                            Transactions to wrong addresses cannot be reversed.
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 mt-3">
+                            <i class="fas fa-save me-2"></i>Save Wallet Addresses
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Withdrawal Methods -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-money-bill-transfer me-2" style="color: var(--success);"></i>Withdrawal Methods</h5>
+                </div>
+                <div class="card-body">
+                    <!-- M-Pesa -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold mb-3">
+                            <i class="fas fa-mobile-alt me-2" style="color: var(--success);"></i>M-Pesa
+                        </h6>
+                        <div class="row">
+                            <div class="col-md-8">
+                                <input type="text" class="form-control" id="mpesa_phone" 
+                                       value="{{ user.profile.mpesa_phone|default:'' }}" 
+                                       placeholder="07XX XXX XXX">
+                            </div>
+                            <div class="col-md-4">
+                                <button class="btn btn-outline-success w-100" onclick="saveMpesa()">
+                                    <i class="fas fa-save me-2"></i>Save
+                                </button>
+                            </div>
+                        </div>
+                        <small class="text-secondary">Minimum withdrawal: 1000 KSH</small>
+                    </div>
+
+                    <!-- Bank Transfer -->
+                    <div class="mb-3">
+                        <h6 class="fw-bold mb-3">
+                            <i class="fas fa-university me-2" style="color: var(--warning);"></i>Bank Transfer
+                        </h6>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Bank Name</label>
+                            <input type="text" class="form-control" id="bank_name" 
+                                   value="{{ user.profile.bank_name|default:'' }}" 
+                                   placeholder="e.g., Equity Bank">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Account Name</label>
+                            <input type="text" class="form-control" id="bank_account_name" 
+                                   value="{{ user.profile.bank_account_name|default:'' }}" 
+                                   placeholder="Name on account">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Account Number</label>
+                            <input type="text" class="form-control" id="bank_account_number" 
+                                   value="{{ user.profile.bank_account_number|default:'' }}" 
+                                   placeholder="Account number">
+                        </div>
+                        
+                        <button class="btn btn-outline-warning" onclick="saveBank()">
+                            <i class="fas fa-save me-2"></i>Save Bank Details
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- My Posts Earnings -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-newspaper me-2" style="color: var(--info);"></i>My Posts Earnings</h5>
+                    <a href="{% url 'social:my_posts' %}" class="btn btn-sm btn-outline-info">View All Posts</a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Post</th>
+                                    <th>Views</th>
+                                    <th>Likes</th>
+                                    <th>Comments</th>
+                                    <th>Earnings</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for post in my_posts %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'social:post_detail' post.id %}" class="text-white text-decoration-none">
+                                            {{ post.title|truncatechars:30 }}
+                                        </a>
+                                    </td>
+                                    <td>{{ post.views }}</td>
+                                    <td>{{ post.total_likes }}</td>
+                                    <td>{{ post.total_comments }}</td>
+                                    <td class="text-success">
+                                        {% if post.reward_paid %}
+                                            ${{ post.reward_amount|floatformat:2 }}
+                                        {% elif post.views >= 300 %}
+                                            <span class="text-warning">${{ post.earnings|floatformat:2 }} (pending)</span>
+                                        {% else %}
+                                            $0.00
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if post.reward_paid %}
+                                            <span class="badge bg-success">Paid</span>
+                                        {% elif post.views >= 300 %}
+                                            <span class="badge bg-warning">Pending</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ post.views }}/300 views</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-secondary">
+                                        <i class="fas fa-newspaper fa-3x mb-3"></i>
+                                        <p>You haven't created any posts yet.</p>
+                                        <a href="{% url 'social:create_post' %}" class="btn btn-primary btn-sm">
+                                            Create Your First Post
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Success Toast -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="successToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true" data-bs-autohide="true" data-bs-delay="3000">
+        <div class="toast-header bg-success text-white">
+            <i class="fas fa-check-circle me-2"></i>
+            <strong class="me-auto">Success</strong>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body bg-dark text-white" id="toastMessage">
+            Settings saved successfully!
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Earnings Chart
+    const ctx = document.getElementById('postsEarningsChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Posts Earnings', 'Trading Earnings', 'Referral Earnings'],
+            datasets: [{
+                data: [{{ posts_earnings|default:"0" }}, {{ trading_earnings|default:"0" }}, {{ referral_earnings|default:"0" }}],
+                backgroundColor: [
+                    'rgba(0, 208, 156, 0.8)',
+                    'rgba(108, 92, 231, 0.8)',
+                    'rgba(255, 182, 72, 0.8)'
+                ],
+                borderColor: [
+                    'rgba(0, 208, 156, 1)',
+                    'rgba(108, 92, 231, 1)',
+                    'rgba(255, 182, 72, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        color: '#9aa4bf'
+                    }
+                }
+            }
+        }
+    });
+
+    // Save M-Pesa number
+    function saveMpesa() {
+        var phone = $('#mpesa_phone').val();
+        
+        $.ajax({
+            url: '{% url "accounts:update_earnings" %}',
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            data: {
+                'mpesa_phone': phone
+            },
+            success: function(response) {
+                if (response.success) {
+                    showToast('M-Pesa number saved successfully!');
+                } else {
+                    showToast('Error saving M-Pesa number', 'error');
+                }
+            },
+            error: function() {
+                showToast('Error saving M-Pesa number', 'error');
+            }
+        });
+    }
+
+    // Save bank details
+    function saveBank() {
+        var data = {
+            'bank_name': $('#bank_name').val(),
+            'bank_account_name': $('#bank_account_name').val(),
+            'bank_account_number': $('#bank_account_number').val()
+        };
+        
+        $.ajax({
+            url: '{% url "accounts:update_earnings" %}',
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            data: data,
+            success: function(response) {
+                if (response.success) {
+                    showToast('Bank details saved successfully!');
+                } else {
+                    showToast('Error saving bank details', 'error');
+                }
+            },
+            error: function() {
+                showToast('Error saving bank details', 'error');
+            }
+        });
+    }
+
+    // Show toast message
+    function showToast(message, type = 'success') {
+        $('#toastMessage').text(message);
+        if (type === 'error') {
+            $('.toast-header').removeClass('bg-success').addClass('bg-danger');
+        } else {
+            $('.toast-header').removeClass('bg-danger').addClass('bg-success');
+        }
+        var toast = new bootstrap.Toast(document.getElementById('successToast'));
+        toast.show();
+    }
+</script>
+{% endblock %}

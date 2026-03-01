@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Notifications - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="row mb-4" data-aos="fade-up">
+        <div class="col-12">
+            <div class="binance-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="display-6 fw-bold mb-1">Notifications</h1>
+                        <p class="text-white-50 mb-0">Stay updated with your activity</p>
+                    </div>
+                    <span class="rank-badge">{{ page_obj.paginator.count }} Total</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications List -->
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="binance-card" data-aos="fade-up">
+                <div class="card-body">
+                    {% for notification in page_obj %}
+                        <div class="notification-item p-3 {% if not notification.is_read %}unread{% endif %} rounded mb-2" data-aos="fade-up" data-aos-delay="{{ forloop.counter|add:'50' }}">
+                            <div class="d-flex">
+                                <div class="flex-shrink-0 me-3">
+                                    <div class="user-avatar" style="width: 40px; height: 40px;">
+                                        {% if notification.actor.profile.profile_picture %}
+                                            <img src="{{ notification.actor.profile.profile_picture.url }}" alt="{{ notification.actor.username }}">
+                                        {% else %}
+                                            <i class="fas fa-user"></i>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <p class="mb-1">
+                                                <span class="fw-bold">{{ notification.actor.username }}</span>
+                                                {% if notification.notification_type == 'LIKE' %}
+                                                    <span class="text-white-50">liked your 
+                                                        {% if notification.post %}post{% endif %}
+                                                        {% if notification.comment %}comment{% endif %}
+                                                    </span>
+                                                {% elif notification.notification_type == 'COMMENT' %}
+                                                    <span class="text-white-50">commented on your 
+                                                        {% if notification.post %}post{% endif %}
+                                                    </span>
+                                                {% elif notification.notification_type == 'FOLLOW' %}
+                                                    <span class="text-white-50">started following you</span>
+                                                {% elif notification.notification_type == 'MENTION' %}
+                                                    <span class="text-white-50">mentioned you in a 
+                                                        {% if notification.post %}post{% endif %}
+                                                        {% if notification.comment %}comment{% endif %}
+                                                    </span>
+                                                {% elif notification.notification_type == 'REWARD' %}
+                                                    <span class="text-white-50">earned a reward</span>
+                                                {% elif notification.notification_type == 'TIP' %}
+                                                    <span class="text-white-50">sent you a tip</span>
+                                                {% endif %}
+                                            </p>
+                                            <p class="mb-1 text-white-50 small">{{ notification.message }}</p>
+                                            <small class="text-white-50">{{ notification.created_at|timesince }} ago</small>
+                                        </div>
+                                        {% if not notification.is_read %}
+                                            <span class="badge" style="background: var(--primary-orange); color: #000;">New</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% if notification.post %}
+                                <div class="mt-2 ms-5 ps-2">
+                                    <a href="{% url 'social:post_detail' notification.post.id %}" class="text-white-50 small">
+                                        View post <i class="fas fa-arrow-right ms-1"></i>
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% empty %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-bell-slash fa-4x mb-3 text-white-50"></i>
+                            <h5>No Notifications</h5>
+                            <p class="text-white-50">You're all caught up!</p>
+                        </div>
+                    {% endfor %}
+
+                    <!-- Pagination -->
+                    {% if page_obj.has_other_pages %}
+                    <nav aria-label="Page navigation" class="mt-4">
+                        <ul class="pagination justify-content-center">
+                            {% if page_obj.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </a>
+                                </li>
+                            {% endif %}
+
+                            {% for num in page_obj.paginator.page_range %}
+                                {% if page_obj.number == num %}
+                                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+
+                            {% if page_obj.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .notification-item {
+        transition: all 0.3s ease;
+        border: 1px solid var(--glass-border);
+        cursor: pointer;
+    }
+    
+    .notification-item:hover {
+        border-color: var(--primary-orange);
+        background: rgba(255, 165, 0, 0.1);
+    }
+    
+    .notification-item.unread {
+        background: rgba(255, 165, 0, 0.05);
+        border-left: 3px solid var(--primary-orange);
+    }
+    
+    .user-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        overflow: hidden;
+        background: rgba(255,165,0,0.1);
+        border: 2px solid var(--primary-orange);
+    }
+    
+    .user-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+</style>
+{% endblock %}

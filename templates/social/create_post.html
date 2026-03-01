@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Create Post - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- Header -->
+            <div class="binance-card mb-4" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-plus-circle me-2" style="color: var(--primary-orange);"></i>Create New Post</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <!-- Post Type -->
+                        <div class="mb-4">
+                            <label class="form-label">Post Type</label>
+                            <select name="post_type" class="form-control" required>
+                                <option value="">Select post type</option>
+                                <option value="SIGNAL">Trading Signal</option>
+                                <option value="ANALYSIS">Market Analysis</option>
+                                <option value="EDUCATION">Educational</option>
+                                <option value="NEWS">Crypto News</option>
+                                <option value="GENERAL">General Discussion</option>
+                            </select>
+                        </div>
+
+                        <!-- Title -->
+                        <div class="mb-4">
+                            <label class="form-label">Title</label>
+                            <input type="text" name="title" class="form-control" maxlength="200" required>
+                        </div>
+
+                        <!-- Content -->
+                        <div class="mb-4">
+                            <label class="form-label">Content</label>
+                            <textarea name="content" class="form-control" rows="8" required></textarea>
+                            <small class="text-white-50">Minimum 50 characters for reward eligibility</small>
+                        </div>
+
+                        <!-- Media Upload -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Image (Optional)</label>
+                                <input type="file" name="image" class="form-control" accept="image/*">
+                                <small class="text-white-50">JPG, PNG, GIF (Max 5MB)</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Video (Optional)</label>
+                                <input type="file" name="video" class="form-control" accept="video/*">
+                                <small class="text-white-50">MP4, WebM (Max 50MB)</small>
+                            </div>
+                        </div>
+
+                        <!-- Related Signal (Optional) -->
+                        <div class="mb-4">
+                            <label class="form-label">Related Signal (Optional)</label>
+                            <select name="related_signal" class="form-control">
+                                <option value="">None</option>
+                                {% for signal in user.signals_created.all %}
+                                    <option value="{{ signal.id }}">{{ signal.symbol }} - {{ signal.created_at|date:"Y-m-d" }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Reward Info -->
+                        <div class="binance-card mb-4 p-3" style="background: rgba(255,165,0,0.1);">
+                            <h6 class="mb-3"><i class="fas fa-gift me-2" style="color: var(--primary-orange);"></i>Reward Information</h6>
+                            <ul class="list-unstyled mb-0">
+                                <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>$5 per 1000 views</li>
+                                <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>$0.10 per like</li>
+                                <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>$0.20 per comment</li>
+                                <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Minimum 300 views required</li>
+                                <li><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Maximum $100 per post</li>
+                            </ul>
+                        </div>
+
+                        <!-- Submit Buttons -->
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'social:post_list' %}" class="btn btn-glass">Cancel</a>
+                            <button type="submit" class="btn btn-deposit">Publish Post</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tips Card -->
+            <div class="binance-card" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-lightbulb me-2" style="color: var(--primary-orange);"></i>Posting Tips</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Be clear and detailed in your analysis</li>
+                        <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Include charts or images when relevant</li>
+                        <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Cite sources for news and information</li>
+                        <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Engage with commenters to boost visibility</li>
+                        <li><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Quality posts earn more rewards</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

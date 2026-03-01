@@ -1,0 +1,332 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ profile_user.username }}'s Profile - CryptoSignal Pro{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <!-- Profile Sidebar -->
+        <div class="col-lg-4 mb-4">
+            <!-- Profile Card -->
+            <div class="card">
+                <div class="card-body text-center">
+                    <!-- Profile Picture -->
+                    <div class="mb-3">
+                        {% if profile.profile_picture %}
+                            <img src="{{ profile.profile_picture.url }}" class="rounded-circle img-fluid" style="width: 150px; height: 150px; object-fit: cover;" alt="{{ profile_user.username }}">
+                        {% else %}
+                            <i class="fas fa-user-circle fa-5x text-secondary"></i>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- User Info -->
+                    <h3 class="fw-bold">{{ profile_user.username }}</h3>
+                    <p class="text-secondary">{{ profile_user.email }}</p>
+                    
+                    <!-- Join Date -->
+                    <p class="text-secondary small">
+                        <i class="far fa-calendar-alt me-1"></i>
+                        Member since {{ profile_user.date_joined|date:"F Y" }}
+                    </p>
+
+                    <!-- Edit Profile Button (only for own profile) -->
+                    {% if user == profile_user %}
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'accounts:edit_profile' %}" class="btn btn-primary">
+                                <i class="fas fa-edit me-2"></i>Edit Profile
+                            </a>
+                            <a href="{% url 'accounts:dashboard' %}" class="btn btn-outline-primary">
+                                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Bio Card -->
+            {% if profile.bio %}
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Bio</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0">{{ profile.bio|linebreaks }}</p>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Location Card -->
+            {% if profile.country or profile.city %}
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-map-marker-alt me-2"></i>Location</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0">
+                            {% if profile.city %}{{ profile.city }}{% endif %}
+                            {% if profile.country %}
+                                {% if profile.city %}, {% endif %}{{ profile.country }}
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Social Links Card -->
+            {% if profile.twitter or profile.telegram or profile.discord %}
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-share-alt me-2"></i>Social Links</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap gap-2">
+                            {% if profile.twitter %}
+                                <a href="{{ profile.twitter }}" target="_blank" class="btn btn-outline-info btn-sm">
+                                    <i class="fab fa-twitter me-1"></i>Twitter
+                                </a>
+                            {% endif %}
+                            {% if profile.telegram %}
+                                <a href="{{ profile.telegram }}" target="_blank" class="btn btn-outline-primary btn-sm">
+                                    <i class="fab fa-telegram me-1"></i>Telegram
+                                </a>
+                            {% endif %}
+                            {% if profile.discord %}
+                                <a href="{{ profile.discord }}" target="_blank" class="btn btn-outline-primary btn-sm">
+                                    <i class="fab fa-discord me-1"></i>Discord
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Stats Card -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <h4 class="mb-0">{{ profile.total_posts|default:"0" }}</h4>
+                            <small class="text-secondary">Posts</small>
+                        </div>
+                        <div class="col-4">
+                            <h4 class="mb-0">{{ profile.total_views|default:"0" }}</h4>
+                            <small class="text-secondary">Views</small>
+                        </div>
+                        <div class="col-4">
+                            <h4 class="mb-0">{{ profile.total_likes_received|default:"0" }}</h4>
+                            <small class="text-secondary">Likes</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Info Card (only visible to the user) -->
+            {% if user == profile_user %}
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-wallet me-2"></i>Payment Methods</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if profile.mpesa_phone %}
+                            <p class="mb-2">
+                                <i class="fas fa-mobile-alt text-success me-2"></i>
+                                <strong>M-Pesa:</strong> {{ profile.mpesa_phone }}
+                            </p>
+                        {% endif %}
+                        
+                        {% if profile.bank_name and profile.bank_account_number %}
+                            <p class="mb-0">
+                                <i class="fas fa-university text-warning me-2"></i>
+                                <strong>Bank:</strong> {{ profile.bank_name }}<br>
+                                <small class="text-secondary ms-4">
+                                    {{ profile.bank_account_name }} - {{ profile.bank_account_number }}
+                                </small>
+                            </p>
+                        {% endif %}
+                        
+                        <div class="mt-3">
+                            <a href="{% url 'accounts:wallet_settings' %}" class="btn btn-sm btn-outline-primary w-100">
+                                <i class="fas fa-cog me-2"></i>Manage Wallets
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-lg-8">
+            <!-- Recent Posts -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-newspaper me-2"></i>Recent Posts</h5>
+                    {% if user == profile_user %}
+                        <a href="{% url 'social:create_post' %}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-plus-circle me-1"></i>New Post
+                        </a>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% with recent_posts=profile_user.posts.all|slice:":5" %}
+                        {% if recent_posts %}
+                            {% for post in recent_posts %}
+                                <div class="mb-4 pb-3 border-bottom border-secondary">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <h5 class="mb-0">
+                                            <a href="{% url 'social:post_detail' post.id %}" class="text-white text-decoration-none">
+                                                {{ post.title }}
+                                            </a>
+                                        </h5>
+                                        <small class="text-secondary">{{ post.created_at|date:"M d, Y" }}</small>
+                                    </div>
+                                    <p class="text-secondary mb-2">{{ post.content|truncatewords:30 }}</p>
+                                    <div class="d-flex gap-3">
+                                        <small class="text-secondary">
+                                            <i class="far fa-eye me-1"></i> {{ post.views }}
+                                        </small>
+                                        <small class="text-secondary">
+                                            <i class="far fa-heart me-1"></i> {{ post.total_likes }}
+                                        </small>
+                                        <small class="text-secondary">
+                                            <i class="far fa-comment me-1"></i> {{ post.total_comments }}
+                                        </small>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                            
+                            {% if profile_user.posts.count > 5 %}
+                                <div class="text-center mt-3">
+                                    <a href="{% url 'social:post_list' %}?user={{ profile_user.username }}" class="btn btn-outline-primary btn-sm">
+                                        View All Posts <i class="fas fa-arrow-right ms-2"></i>
+                                    </a>
+                                </div>
+                            {% endif %}
+                        {% else %}
+                            <p class="text-center text-secondary mb-0">
+                                {% if user == profile_user %}
+                                    You haven't created any posts yet.
+                                    <a href="{% url 'social:create_post' %}" class="text-primary d-block mt-2">
+                                        Create your first post <i class="fas fa-arrow-right ms-1"></i>
+                                    </a>
+                                {% else %}
+                                    {{ profile_user.username }} hasn't created any posts yet.
+                                {% endif %}
+                            </p>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+            </div>
+
+            <!-- Wallet Information (only visible to the user) -->
+            {% if user == profile_user %}
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-coins me-2"></i>Crypto Wallets</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="text-secondary d-block">USDT Wallet</label>
+                                <div class="bg-dark p-2 rounded">
+                                    <code>{{ profile_user.usdt_wallet|default:"Not set" }}</code>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="text-secondary d-block">USDC Wallet</label>
+                                <div class="bg-dark p-2 rounded">
+                                    <code>{{ profile_user.usdc_wallet|default:"Not set" }}</code>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <div>
+                                <small class="text-success">
+                                    <i class="fas fa-circle me-1" style="font-size: 0.5rem;"></i>
+                                    Available Balance: ${{ profile_user.available_balance|default:"0.00" }}
+                                </small>
+                            </div>
+                            <a href="{% url 'accounts:wallet_settings' %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-edit me-1"></i>Update Wallets
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Referral Info (only visible to the user) -->
+            {% if user == profile_user %}
+                <div class="card mt-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-gift me-2"></i>Referral Program</h5>
+                        <a href="{% url 'accounts:referral_program' %}" class="btn btn-sm btn-outline-warning">
+                            View Details <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-2">
+                                    <strong>Your Referral Code:</strong>
+                                </p>
+                                <div class="input-group mb-3">
+                                    <input type="text" class="form-control" value="{{ profile_user.referral_code|default:'Not set' }}" readonly id="referralCode">
+                                    <button class="btn btn-outline-primary" type="button" onclick="copyReferralCode()">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Referral Stats</strong></p>
+                                <p class="mb-1">
+                                    <span class="text-secondary">Total Referrals:</span>
+                                    <span class="float-end">{{ profile_user.referred_by.count|default:"0" }}</span>
+                                </p>
+                                <p class="mb-0">
+                                    <span class="text-secondary">Referral Earnings:</span>
+                                    <span class="float-end text-success">$0.00</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function copyReferralCode() {
+        var copyText = document.getElementById('referralCode');
+        copyText.select();
+        copyText.setSelectionRange(0, 99999);
+        navigator.clipboard.writeText(copyText.value);
+        
+        // Show temporary tooltip or alert
+        alert('Referral code copied to clipboard!');
+    }
+</script>
+
+<style>
+    .card {
+        border: 1px solid var(--border-color);
+    }
+    .card-header {
+        background-color: rgba(0, 0, 0, 0.2);
+        border-bottom: 1px solid var(--border-color);
+    }
+    .bg-dark {
+        background-color: var(--bg-secondary) !important;
+    }
+    code {
+        color: var(--accent-primary);
+        background: transparent;
+    }
+</style>
+{% endblock %}

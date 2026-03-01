@@ -1,0 +1,413 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Community - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="row mb-4" data-aos="fade-up">
+        <div class="col-12">
+            <div class="binance-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="display-6 fw-bold mb-1">Community</h1>
+                        <p class="text-white-50 mb-0">Share ideas, analysis, and connect with other traders</p>
+                    </div>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'social:create_post' %}" class="btn btn-deposit">
+                            <i class="fas fa-plus-circle me-2"></i>Create Post
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="row mb-4" data-aos="fade-up" data-aos-delay="50">
+        <div class="col-12">
+            <div class="binance-card">
+                <form method="get" class="row g-3">
+                    <div class="col-md-4">
+                        <input type="text" name="query" class="form-control" placeholder="Search posts..." value="{{ request.GET.query }}">
+                    </div>
+                    <div class="col-md-3">
+                        <select name="post_type" class="form-control">
+                            <option value="">All Types</option>
+                            <option value="SIGNAL" {% if request.GET.post_type == 'SIGNAL' %}selected{% endif %}>Trading Signal</option>
+                            <option value="ANALYSIS" {% if request.GET.post_type == 'ANALYSIS' %}selected{% endif %}>Market Analysis</option>
+                            <option value="EDUCATION" {% if request.GET.post_type == 'EDUCATION' %}selected{% endif %}>Educational</option>
+                            <option value="NEWS" {% if request.GET.post_type == 'NEWS' %}selected{% endif %}>Crypto News</option>
+                            <option value="GENERAL" {% if request.GET.post_type == 'GENERAL' %}selected{% endif %}>General</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select name="sort_by" class="form-control">
+                            <option value="-created_at" {% if request.GET.sort_by == '-created_at' %}selected{% endif %}>Latest</option>
+                            <option value="-views" {% if request.GET.sort_by == '-views' %}selected{% endif %}>Most Viewed</option>
+                            <option value="-likes" {% if request.GET.sort_by == '-likes' %}selected{% endif %}>Most Liked</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-deposit w-100">
+                            <i class="fas fa-search me-2"></i>Search
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Main Feed -->
+        <div class="col-lg-8">
+            {% for post in page_obj %}
+            <div class="binance-card mb-4 post-card" data-aos="fade-up" data-aos-delay="{{ forloop.counter|add:'100' }}">
+                <div class="card-body">
+                    <!-- Post Header -->
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="user-avatar me-3" style="width: 50px; height: 50px;">
+                            {% if post.user.profile.profile_picture %}
+                                <img src="{{ post.user.profile.profile_picture.url }}" alt="{{ post.user.username }}">
+                            {% else %}
+                                <i class="fas fa-user fa-2x"></i>
+                            {% endif %}
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="mb-0 fw-bold">
+                                <a href="{% url 'accounts:profile' post.user.username %}" class="text-light text-decoration-none">
+                                    {{ post.user.username }}
+                                </a>
+                            </h6>
+                            <div class="d-flex align-items-center gap-2">
+                                <small class="text-white-50">{{ post.created_at|timesince }} ago</small>
+                                <span class="rank-badge">{{ post.get_post_type_display }}</span>
+                                {% if post.is_featured %}
+                                    <span class="badge" style="background: var(--primary-orange); color: #000;">Featured</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% if user.is_authenticated and user != post.user %}
+                            <button class="btn btn-sm btn-glass tip-button" 
+                                    data-user-id="{{ post.user.id }}" 
+                                    data-username="{{ post.user.username }}">
+                                <i class="fas fa-coins me-1"></i>Tip
+                            </button>
+                        {% endif %}
+                    </div>
+
+                    <!-- Post Title -->
+                    <h5 class="card-title mb-3">
+                        <a href="{% url 'social:post_detail' post.id %}" class="text-light text-decoration-none">
+                            {{ post.title }}
+                        </a>
+                    </h5>
+
+                    <!-- Post Content Preview -->
+                    <p class="text-white-50 mb-3">
+                        {{ post.content|truncatewords:50 }}
+                    </p>
+
+                    <!-- Media Preview -->
+                    {% if post.image or post.video %}
+                        <div class="mb-3 position-relative">
+                            {% if post.video %}
+                                <div class="ratio ratio-16x9">
+                                    <video controls class="rounded">
+                                        <source src="{{ post.video.url }}" type="video/mp4">
+                                    </video>
+                                </div>
+                                <span class="position-absolute top-0 end-0 m-2 badge" style="background: var(--primary-orange); color: #000;">
+                                    <i class="fas fa-video me-1"></i>Video
+                                </span>
+                            {% elif post.image %}
+                                <img src="{{ post.image.url }}" class="img-fluid rounded" style="max-height: 300px; width: auto;" alt="Post image">
+                            {% endif %}
+                        </div>
+                    {% endif %}
+
+                    <!-- Reward Eligibility -->
+                    {% if post.is_reward_eligible and post.views >= 300 %}
+                        <div class="mb-2">
+                            <span class="badge" style="background: var(--binance-green); color: #000;">
+                                <i class="fas fa-gift me-1"></i>Eligible for rewards
+                            </span>
+                        </div>
+                    {% endif %}
+
+                    <!-- Post Stats -->
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex gap-3">
+                            <span class="text-white-50">
+                                <i class="far fa-eye"></i> {{ post.views }}
+                            </span>
+                            <span class="text-white-50">
+                                <i class="far fa-heart"></i> {{ post.total_likes }}
+                            </span>
+                            <span class="text-white-50">
+                                <i class="far fa-comment"></i> {{ post.total_comments }}
+                            </span>
+                        </div>
+                        <a href="{% url 'social:post_detail' post.id %}" class="btn btn-glass">
+                            Read More <i class="fas fa-arrow-right ms-2"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="binance-card text-center py-5" data-aos="fade-up">
+                <i class="fas fa-users fa-4x mb-3 text-white-50"></i>
+                <h3>No Posts Yet</h3>
+                <p class="text-white-50">Be the first to share something with the community!</p>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'social:create_post' %}" class="btn btn-deposit mt-3">
+                        Create First Post
+                    </a>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Trending Posts -->
+            <div class="binance-card mb-4" data-aos="fade-left">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-fire me-2" style="color: var(--primary-orange);"></i>Trending</h5>
+                </div>
+                <div class="card-body">
+                    <div id="trendingPosts">
+                        <div class="text-center py-3">
+                            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Contributors -->
+            <div class="binance-card mb-4" data-aos="fade-left">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-trophy me-2" style="color: var(--primary-orange);"></i>Top Contributors</h5>
+                </div>
+                <div class="card-body">
+                    <div id="topContributors">
+                        <div class="text-center py-3">
+                            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Post Types -->
+            <div class="binance-card" data-aos="fade-left">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-filter me-2" style="color: var(--primary-orange);"></i>Post Types</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <a href="?post_type=SIGNAL" class="list-group-item bg-transparent d-flex justify-content-between align-items-center border-0">
+                            Trading Signals
+                            <span class="rank-badge">{{ signal_count|default:"24" }}</span>
+                        </a>
+                        <a href="?post_type=ANALYSIS" class="list-group-item bg-transparent d-flex justify-content-between align-items-center border-0">
+                            Market Analysis
+                            <span class="rank-badge">{{ analysis_count|default:"18" }}</span>
+                        </a>
+                        <a href="?post_type=EDUCATION" class="list-group-item bg-transparent d-flex justify-content-between align-items-center border-0">
+                            Educational
+                            <span class="rank-badge">{{ education_count|default:"12" }}</span>
+                        </a>
+                        <a href="?post_type=NEWS" class="list-group-item bg-transparent d-flex justify-content-between align-items-center border-0">
+                            Crypto News
+                            <span class="rank-badge">{{ news_count|default:"9" }}</span>
+                        </a>
+                        <a href="?post_type=GENERAL" class="list-group-item bg-transparent d-flex justify-content-between align-items-center border-0">
+                            General
+                            <span class="rank-badge">{{ general_count|default:"15" }}</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tip Modal -->
+<div class="modal fade" id="tipModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-coins me-2" style="color: var(--primary-orange);"></i>Send Tip</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" action="{% url 'social:tip_user' 0 %}" id="tipForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="user_id" id="tipRecipientId">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Amount (USDT)</label>
+                        <div class="d-flex gap-2 mb-2">
+                            <button type="button" class="btn btn-glass tip-amount" data-amount="1">$1</button>
+                            <button type="button" class="btn btn-glass tip-amount" data-amount="5">$5</button>
+                            <button type="button" class="btn btn-glass tip-amount" data-amount="10">$10</button>
+                            <button type="button" class="btn btn-glass tip-amount" data-amount="25">$25</button>
+                        </div>
+                        <input type="number" name="amount" class="form-control" step="0.01" min="0.01" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Message (Optional)</label>
+                        <textarea name="message" class="form-control" rows="2" placeholder="Say something nice..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" form="tipForm" class="btn btn-deposit">Send Tip</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Load trending posts
+    $.ajax({
+        url: '{% url "social:api_trending" %}',
+        method: 'GET',
+        success: function(response) {
+            if (response.success && response.posts.length > 0) {
+                let html = '';
+                response.posts.slice(0, 5).forEach(post => {
+                    html += `
+                        <div class="d-flex align-items-center mb-3 pb-2 border-bottom border-secondary">
+                            <div class="user-avatar me-2" style="width: 30px; height: 30px;">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-0">
+                                    <a href="/social/${post.id}/" class="text-light text-decoration-none small">
+                                        ${post.title}
+                                    </a>
+                                </h6>
+                                <small class="text-white-50">
+                                    <i class="far fa-eye me-1"></i> ${post.views}
+                                </small>
+                            </div>
+                        </div>
+                    `;
+                });
+                $('#trendingPosts').html(html);
+            } else {
+                $('#trendingPosts').html('<p class="text-white-50 text-center mb-0">No trending posts</p>');
+            }
+        }
+    });
+
+    // Load top contributors
+    function loadTopContributors() {
+        // This would come from your API
+        const contributors = [
+            { username: 'CryptoMaster', posts: 156, earnings: 12500 },
+            { username: 'TraderPro', posts: 142, earnings: 8700 },
+            { username: 'BlockchainWiz', posts: 98, earnings: 5400 },
+            { username: 'SignalKing', posts: 87, earnings: 3200 },
+            { username: 'MoonHunter', posts: 76, earnings: 2100 }
+        ];
+        
+        let html = '';
+        contributors.forEach((contributor, index) => {
+            html += `
+                <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-secondary">
+                    <div class="d-flex align-items-center">
+                        <span class="rank-badge me-2">${index + 1}</span>
+                        <div>
+                            <div class="fw-bold small">${contributor.username}</div>
+                            <small class="text-white-50">${contributor.posts} posts</small>
+                        </div>
+                    </div>
+                    <div class="price-up small">$${contributor.earnings}</div>
+                </div>
+            `;
+        });
+        $('#topContributors').html(html);
+    }
+
+    // Tip functionality
+    $('.tip-button').click(function() {
+        var userId = $(this).data('user-id');
+        var username = $(this).data('username');
+        $('#tipRecipientId').val(userId);
+        $('#tipModal').modal('show');
+    });
+
+    $('.tip-amount').click(function() {
+        $('input[name="amount"]').val($(this).data('amount'));
+    });
+
+    $('#tipForm').submit(function(e) {
+        e.preventDefault();
+        var userId = $('#tipRecipientId').val();
+        var action = '{% url "social:tip_user" 0 %}'.replace('0', userId);
+        $(this).attr('action', action);
+        this.submit();
+    });
+
+    // Initialize
+    loadTopContributors();
+</script>
+
+<style>
+    .post-card {
+        transition: all 0.3s ease;
+    }
+    
+    .post-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--primary-orange) !important;
+    }
+    
+    .list-group-item {
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .list-group-item:hover {
+        background: rgba(255, 165, 0, 0.1) !important;
+    }
+</style>
+{% endblock %}

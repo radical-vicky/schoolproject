@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Create Alert - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="row">
+        <div class="col-lg-6 mx-auto">
+            <div class="binance-card" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-bell me-2" style="color: var(--primary-orange);"></i>Create Price Alert</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Symbol</label>
+                            <select name="symbol" class="form-control" required>
+                                <option value="">Select a trading pair</option>
+                                <option value="BTCUSDT">BTC/USDT</option>
+                                <option value="ETHUSDT">ETH/USDT</option>
+                                <option value="BNBUSDT">BNB/USDT</option>
+                                <option value="SOLUSDT">SOL/USDT</option>
+                                <option value="ADAUSDT">ADA/USDT</option>
+                                <option value="XRPUSDT">XRP/USDT</option>
+                                <option value="DOTUSDT">DOT/USDT</option>
+                                <option value="LINKUSDT">LINK/USDT</option>
+                            </select>
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Condition</label>
+                                <select name="condition" class="form-control" required>
+                                    <option value="ABOVE">Price goes above</option>
+                                    <option value="BELOW">Price goes below</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Target Price</label>
+                                <input type="number" name="price" class="form-control" step="0.000001" min="0" required>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info mb-4">
+                            <i class="fas fa-info-circle me-2"></i>
+                            You'll receive a notification when the price reaches your target.
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'signals:alerts' %}" class="btn btn-glass">Cancel</a>
+                            <button type="submit" class="btn btn-deposit">Create Alert</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

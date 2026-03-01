@@ -1,0 +1,409 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ signal.symbol }} {{ signal.position_type }} Signal - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Breadcrumb -->
+    <div class="row mb-4" data-aos="fade-up">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'signals:list' %}">Signals</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ signal.symbol }} {{ signal.position_type }}</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Main Content -->
+        <div class="col-lg-8">
+            <!-- Signal Header Card -->
+            <div class="binance-card mb-4" data-aos="fade-up">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="mb-1">{{ signal.symbol }}</h2>
+                        <div class="d-flex gap-3">
+                            <span class="rank-badge">{{ signal.timeframe }}</span>
+                            <span class="rank-badge">Strength: {{ signal.signal_strength }}/5</span>
+                            <span class="rank-badge">Leverage: {{ signal.leverage }}x</span>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge {% if signal.position_type == 'LONG' %}price-up{% else %}price-down{% endif %} p-3">
+                            {{ signal.position_type }}
+                        </span>
+                        {% if signal.status == 'ACTIVE' %}
+                            <span class="badge" style="background: var(--binance-green); color: #000;">ACTIVE</span>
+                        {% else %}
+                            <span class="badge bg-danger">{{ signal.status }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- TradingView Chart -->
+            <div class="binance-card mb-4" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-chart-line me-2" style="color: var(--primary-orange);"></i>Chart Analysis</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="tradingview-widget-container" style="height: 500px;">
+                        <div id="tradingview_chart"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Signal Details -->
+            <div class="binance-card mb-4" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-info-circle me-2" style="color: var(--primary-orange);"></i>Signal Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <div class="text-center p-3" style="background: rgba(255,165,0,0.1); border-radius: 8px;">
+                                <div class="text-white-50 mb-2">Entry Price</div>
+                                <div class="h3">
+                                    {% if signal.entry_max %}
+                                        ${{ signal.entry_min|floatformat:2 }} - ${{ signal.entry_max|floatformat:2 }}
+                                    {% else %}
+                                        ${{ signal.entry_min|floatformat:2 }}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center p-3" style="background: rgba(3,166,109,0.1); border-radius: 8px;">
+                                <div class="text-white-50 mb-2">Take Profit</div>
+                                <div class="h3 price-up">${{ signal.tp1|floatformat:2 }}</div>
+                                {% if signal.tp2 %}<div class="small price-up">TP2: ${{ signal.tp2|floatformat:2 }}</div>{% endif %}
+                                {% if signal.tp3 %}<div class="small price-up">TP3: ${{ signal.tp3|floatformat:2 }}</div>{% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center p-3" style="background: rgba(207,48,74,0.1); border-radius: 8px;">
+                                <div class="text-white-50 mb-2">Stop Loss</div>
+                                <div class="h3 price-down">${{ signal.stop_loss|floatformat:2 }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Risk Management -->
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-white-50">Risk/Reward Ratio:</span>
+                                <span class="fw-bold {% if signal.risk_reward_ratio >= 2 %}price-up{% elif signal.risk_reward_ratio >= 1.5 %}text-warning{% else %}price-down{% endif %}">
+                                    1:{{ signal.risk_reward_ratio }}
+                                </span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-white-50">Potential Profit:</span>
+                                <span class="price-up">{{ signal.potential_profit_percentage }}%</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-white-50">Potential Loss:</span>
+                                <span class="price-down">{{ signal.potential_loss_percentage }}%</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-white-50">Recommended Margin:</span>
+                                <span class="fw-bold">${{ signal.recommended_margin|floatformat:2 }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-white-50">Position Size (1% risk):</span>
+                                <span class="fw-bold">{{ signal.position_size_calculation.position_size|floatformat:4 }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis -->
+            {% if signal.analysis %}
+            <div class="binance-card mb-4" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-file-alt me-2" style="color: var(--primary-orange);"></i>Analysis</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-white-50">{{ signal.analysis|linebreaks }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Comments Section -->
+            <div class="binance-card" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-comments me-2" style="color: var(--primary-orange);"></i>Comments ({{ comments.count }})</h5>
+                </div>
+                <div class="card-body">
+                    {% if user.is_authenticated %}
+                        <form method="post" action="{% url 'signals:add_comment' signal.id %}" class="mb-4">
+                            {% csrf_token %}
+                            <textarea name="content" class="form-control mb-2" rows="3" placeholder="Write your comment..."></textarea>
+                            <button type="submit" class="btn btn-deposit">Post Comment</button>
+                        </form>
+                    {% else %}
+                        <p class="text-center mb-4">
+                            <a href="{% url 'account_login' %}?next={{ request.path }}" class="text-primary">Login</a> to comment
+                        </p>
+                    {% endif %}
+
+                    {% for comment in comments %}
+                        <div class="mb-3 pb-3 border-bottom border-secondary">
+                            <div class="d-flex justify-content-between mb-2">
+                                <div>
+                                    <span class="fw-bold">{{ comment.user.username }}</span>
+                                    <small class="text-white-50 ms-2">{{ comment.created_at|timesince }} ago</small>
+                                </div>
+                                {% if user == comment.user %}
+                                    <a href="{% url 'signals:delete_comment' comment.id %}" class="text-danger">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                {% endif %}
+                            </div>
+                            <p class="mb-2">{{ comment.content }}</p>
+                            <button class="btn btn-sm btn-glass like-comment" data-comment-id="{{ comment.id }}">
+                                <i class="{% if user in comment.likes.all %}fas{% else %}far{% endif %} fa-heart me-1"></i>
+                                <span class="like-count">{{ comment.total_likes }}</span>
+                            </button>
+                        </div>
+                    {% empty %}
+                        <p class="text-center text-white-50">No comments yet</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Signal Price Card -->
+            <div class="binance-card mb-4" data-aos="fade-left">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-tag me-2" style="color: var(--primary-orange);"></i>Signal Access</h5>
+                </div>
+                <div class="card-body text-center">
+                    {% if signal.is_premium %}
+                        <h2 class="mb-3">${{ signal.price }}</h2>
+                        {% if user.is_authenticated %}
+                            {% if user in signal.purchased_by.all %}
+                                <button class="btn btn-success w-100" disabled>
+                                    <i class="fas fa-check-circle me-2"></i>Purchased
+                                </button>
+                            {% else %}
+                                <a href="{% url 'signals:purchase' signal.id %}" class="btn btn-deposit w-100">
+                                    <i class="fas fa-shopping-cart me-2"></i>Purchase Signal
+                                </a>
+                            {% endif %}
+                        {% else %}
+                            <a href="{% url 'account_login' %}?next={{ request.path }}" class="btn btn-deposit w-100">
+                                <i class="fas fa-sign-in-alt me-2"></i>Login to Purchase
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <span class="badge rank-badge p-3">Free Signal</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Signal Creator Card -->
+            <div class="binance-card mb-4" data-aos="fade-left">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-user-circle me-2" style="color: var(--primary-orange);"></i>Signal Provider</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="user-avatar me-3" style="width: 50px; height: 50px;">
+                            {% if signal.created_by.profile.profile_picture %}
+                                <img src="{{ signal.created_by.profile.profile_picture.url }}" alt="{{ signal.created_by.username }}">
+                            {% else %}
+                                <i class="fas fa-user fa-2x"></i>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <h6 class="mb-0">{{ signal.created_by.username }}</h6>
+                            <small class="text-white-50">Member since {{ signal.created_by.date_joined|date:"M Y" }}</small>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-white-50">Total Signals:</span>
+                        <span>{{ signal.created_by.signals_created.count }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-white-50">Followers:</span>
+                        <span>{{ signal.created_by.followers.count }}</span>
+                    </div>
+                    <a href="{% url 'accounts:profile' signal.created_by.username %}" class="btn btn-glass w-100 mt-3">
+                        View Profile
+                    </a>
+                </div>
+            </div>
+
+            <!-- Social Stats -->
+            <div class="binance-card mb-4" data-aos="fade-left">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-chart-bar me-2" style="color: var(--primary-orange);"></i>Signal Stats</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-white-50"><i class="far fa-eye me-2"></i>Views:</span>
+                        <span class="fw-bold">{{ signal.views }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-white-50"><i class="far fa-heart me-2"></i>Likes:</span>
+                        <span class="fw-bold">{{ signal.total_likes }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-white-50"><i class="far fa-comment me-2"></i>Comments:</span>
+                        <span class="fw-bold">{{ comments.count }}</span>
+                    </div>
+                    <button class="btn btn-glass w-100 like-button" data-signal-id="{{ signal.id }}">
+                        <i class="{% if user_liked %}fas{% else %}far{% endif %} fa-heart me-2"></i>
+                        {% if user_liked %}Unlike{% else %}Like{% endif %}
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tip Signal Creator -->
+            <div class="binance-card" data-aos="fade-left">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-coins me-2" style="color: var(--primary-orange);"></i>Support Creator</h5>
+                </div>
+                <div class="card-body text-center">
+                    <p class="text-white-50 small mb-3">Show appreciation for this signal</p>
+                    <button class="btn btn-glass w-100" onclick="showTipModal()">
+                        <i class="fas fa-coins me-2"></i>Send Tip
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tip Modal -->
+<div class="modal fade" id="tipModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-coins me-2" style="color: var(--primary-orange);"></i>Send Tip to {{ signal.created_by.username }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" action="{% url 'signals:tip' signal.id %}" id="tipForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Amount (USDT)</label>
+                        <div class="d-flex gap-2 mb-2">
+                            <button type="button" class="btn btn-glass tip-amount" data-amount="1">$1</button>
+                            <button type="button" class="btn btn-glass tip-amount" data-amount="5">$5</button>
+                            <button type="button" class="btn btn-glass tip-amount" data-amount="10">$10</button>
+                            <button type="button" class="btn btn-glass tip-amount" data-amount="25">$25</button>
+                        </div>
+                        <input type="number" name="amount" class="form-control" step="0.01" min="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Message (Optional)</label>
+                        <textarea name="message" class="form-control" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" form="tipForm" class="btn btn-deposit">Send Tip</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://s3.tradingview.com/tv.js"></script>
+<script>
+    // TradingView Widget
+    new TradingView.widget({
+        "width": "100%",
+        "height": 500,
+        "symbol": "BINANCE:{{ signal.symbol }}",
+        "interval": "{{ signal.timeframe }}",
+        "timezone": "Etc/UTC",
+        "theme": "dark",
+        "style": "1",
+        "locale": "en",
+        "toolbar_bg": "#f1f3f6",
+        "enable_publishing": false,
+        "allow_symbol_change": true,
+        "container_id": "tradingview_chart",
+        "hide_side_toolbar": false,
+        "studies": [
+            "RSI@tv-basicstudies",
+            "MACD@tv-basicstudies",
+            "BB@tv-basicstudies"
+        ]
+    });
+
+    // Like button
+    $('.like-button').click(function() {
+        var button = $(this);
+        var signalId = button.data('signal-id');
+        
+        $.ajax({
+            url: '{% url "signals:like" signal.id %}',
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    var icon = button.find('i');
+                    if (response.liked) {
+                        icon.removeClass('far').addClass('fas');
+                        button.text(' Unlike');
+                    } else {
+                        icon.removeClass('fas').addClass('far');
+                        button.text(' Like');
+                    }
+                    button.prepend(icon);
+                }
+            }
+        });
+    });
+
+    // Comment likes
+    $('.like-comment').click(function() {
+        var button = $(this);
+        var commentId = button.data('comment-id');
+        
+        $.ajax({
+            url: '{% url "signals:like_comment" 0 %}'.replace('0', commentId),
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    var icon = button.find('i');
+                    var countSpan = button.find('.like-count');
+                    
+                    if (response.liked) {
+                        icon.removeClass('far').addClass('fas');
+                    } else {
+                        icon.removeClass('fas').addClass('far');
+                    }
+                    countSpan.text(response.total_likes);
+                }
+            }
+        });
+    });
+
+    // Tip modal
+    function showTipModal() {
+        $('#tipModal').modal('show');
+    }
+
+    $('.tip-amount').click(function() {
+        $('input[name="amount"]').val($(this).data('amount'));
+    });
+</script>
+{% endblock %}

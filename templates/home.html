@@ -1,0 +1,419 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}VJCryptoSystem - Professional Crypto Trading Signals{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Popular and New Signals Tabs -->
+    <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
+        <div class="d-flex gap-4">
+            <span class="nav-menu-item active">Popular Signals</span>
+            <span class="nav-menu-item">New Signals</span>
+            <a href="{% url 'signals:list' %}" class="binance-card-link mt-2">View All {{ total_signals|default:"350+" }} Signals <i class="fas fa-arrow-right ms-1"></i></a>
+        </div>
+    </div>
+
+    <!-- Platform Stats Banner -->
+    <div class="row mb-4" data-aos="fade-up">
+        <div class="col-12">
+            <div class="binance-card d-flex align-items-center justify-content-between py-3">
+                <div class="d-flex align-items-center gap-5 flex-wrap">
+                    <div class="text-center">
+                        <div class="stat-number">{{ total_users|default:"310,058" }}</div>
+                        <div class="stat-label">ACTIVE TRADERS</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="stat-number">{{ total_signals|default:"45,827" }}</div>
+                        <div class="stat-label">SIGNALS POSTED</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="stat-number">${{ total_earnings|default:"12.5M" }}</div>
+                        <div class="stat-label">USER EARNINGS</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="stat-number">{{ success_rate|default:"78.5" }}%</div>
+                        <div class="stat-label">SUCCESS RATE</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="stat-number">{{ active_signals|default:"1,234" }}</div>
+                        <div class="stat-label">ACTIVE SIGNALS</div>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="fw-bold mb-1">TRUSTED BY</div>
+                    <div class="fw-bold" style="color: var(--primary-orange);">50K+ TRADERS</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Section - Trading Signals Platform -->
+    <div class="row mb-5" data-aos="fade-up" data-aos-delay="100">
+        <div class="col-12">
+            <div class="binance-card text-center py-5" style="background: linear-gradient(135deg, rgba(255,165,0,0.1) 0%, rgba(0,0,0,0.4) 100%);">
+                <h1 class="display-4 fw-bold mb-4">Professional Crypto Trading Signals</h1>
+                <p class="lead mb-4 text-white-50">Get real-time trading signals with detailed analysis. Post your own signals and earn.</p>
+                <div class="d-flex justify-content-center gap-5 mb-4">
+                    <div class="text-center">
+                        <div class="stat-number">${{ avg_monthly_profit|default:"3,250" }}</div>
+                        <div class="stat-label">Avg. Monthly Profit</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="stat-number">{{ signals_today|default:"127" }}</div>
+                        <div class="stat-label">Signals Today</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="stat-number">{{ expert_analysts|default:"45" }}</div>
+                        <div class="stat-label">Expert Analysts</div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-center gap-3">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'signals:list' %}" class="btn btn-deposit btn-lg">View Signals</a>
+                        <a href="{% url 'signals:create' %}" class="btn btn-glass-primary btn-lg">Post a Signal</a>
+                    {% else %}
+                        <a href="{% url 'account_signup' %}" class="btn btn-deposit btn-lg">Start Earning</a>
+                        <a href="{% url 'account_login' %}" class="btn btn-glass-primary btn-lg">Login</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- How It Works Section -->
+    <div class="row mb-5 g-4">
+        <div class="col-12">
+            <h2 class="text-center mb-4">How It Works</h2>
+        </div>
+        <div class="col-md-3" data-aos="fade-up" data-aos-delay="100">
+            <div class="binance-card text-center h-100 p-4">
+                <div class="display-4 mb-3" style="color: var(--primary-orange);">1</div>
+                <i class="fas fa-user-plus fa-3x mb-3" style="color: var(--primary-orange);"></i>
+                <h5>Create Account</h5>
+                <p class="text-white-50 small">Sign up and verify your account to start trading</p>
+            </div>
+        </div>
+        <div class="col-md-3" data-aos="fade-up" data-aos-delay="200">
+            <div class="binance-card text-center h-100 p-4">
+                <div class="display-4 mb-3" style="color: var(--primary-orange);">2</div>
+                <i class="fas fa-credit-card fa-3x mb-3" style="color: var(--primary-orange);"></i>
+                <h5>Activate Account</h5>
+                <p class="text-white-50 small">Pay one-time activation fee to unlock all features</p>
+            </div>
+        </div>
+        <div class="col-md-3" data-aos="fade-up" data-aos-delay="300">
+            <div class="binance-card text-center h-100 p-4">
+                <div class="display-4 mb-3" style="color: var(--primary-orange);">3</div>
+                <i class="fas fa-chart-line fa-3x mb-3" style="color: var(--primary-orange);"></i>
+                <h5>Get Signals</h5>
+                <p class="text-white-50 small">Receive premium trading signals or post your own</p>
+            </div>
+        </div>
+        <div class="col-md-3" data-aos="fade-up" data-aos-delay="400">
+            <div class="binance-card text-center h-100 p-4">
+                <div class="display-4 mb-3" style="color: var(--primary-orange);">4</div>
+                <i class="fas fa-coins fa-3x mb-3" style="color: var(--primary-orange);"></i>
+                <h5>Earn & Withdraw</h5>
+                <p class="text-white-50 small">Earn from your posts and withdraw via M-Pesa or crypto</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Latest Signals and Top Earners -->
+    <div class="row g-4">
+        <!-- Latest Signals Table -->
+        <div class="col-lg-8" data-aos="fade-right">
+            <div class="binance-card">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-bell me-2" style="color: var(--primary-orange);"></i>Latest Trading Signals</h5>
+                    <a href="{% url 'signals:list' %}" class="binance-card-link">View All <i class="fas fa-arrow-right ms-1"></i></a>
+                </div>
+                <div class="table-responsive">
+                    <table class="binance-table">
+                        <thead>
+                            <tr>
+                                <th>Analyst</th>
+                                <th>Pair</th>
+                                <th>Type</th>
+                                <th>Entry</th>
+                                <th>TP</th>
+                                <th>SL</th>
+                                <th>Views</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="latestSignals">
+                            <!-- Signals will be loaded via JavaScript -->
+                            <tr>
+                                <td colspan="8" class="text-center py-4">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading signals...</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Earners & Community Sidebar -->
+        <div class="col-lg-4" data-aos="fade-left">
+            <div class="binance-card mb-4">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-trophy me-2" style="color: var(--primary-orange);"></i>Top Earners</h5>
+                </div>
+                <div id="topEarners">
+                    <!-- Top earners will be loaded via JavaScript -->
+                    <div class="text-center py-4">
+                        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="binance-card">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-newspaper me-2" style="color: var(--primary-orange);"></i>Community Posts</h5>
+                    <a href="{% url 'social:post_list' %}" class="binance-card-link">View All</a>
+                </div>
+                <div id="recentPosts">
+                    <!-- Recent posts will be loaded via JavaScript -->
+                    <div class="text-center py-4">
+                        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Premium Signals Section -->
+    <div class="row mt-4" data-aos="fade-up">
+        <div class="col-12">
+            <div class="binance-card">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-crown me-2" style="color: var(--primary-orange);"></i>Premium Signals</h5>
+                    <a href="{% url 'signals:list' %}?premium=true" class="binance-card-link">View All Premium</a>
+                </div>
+                <div class="row g-3" id="premiumSignals">
+                    <!-- Premium signals will be loaded via JavaScript -->
+                    <div class="col-12 text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading premium signals...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Earnings Info Banner -->
+    <div class="row mt-4" data-aos="fade-up">
+        <div class="col-12">
+            <div class="binance-card" style="background: linear-gradient(135deg, rgba(255,165,0,0.2) 0%, rgba(0,0,0,0.4) 100%);">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h4 class="mb-2">Earn Crypto by Posting Quality Content</h4>
+                        <p class="text-white-50 mb-0">Get paid for your trading insights. Posts with 300+ views earn rewards in USDT/USDC.</p>
+                        <ul class="list-unstyled mt-3">
+                            <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>$5 per 1000 views</li>
+                            <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>$0.10 per like</li>
+                            <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>$0.20 per comment</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <div class="display-1 fw-bold" style="color: var(--primary-orange);">300+</div>
+                        <p class="text-white-50">views to qualify</p>
+                        <a href="{% url 'social:create_post' %}" class="btn btn-deposit">Start Posting</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popular Trading Pairs Quick Access -->
+    <div class="row mt-4" data-aos="fade-up">
+        <div class="col-12">
+            <div class="binance-card">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-star me-2" style="color: var(--primary-orange);"></i>Popular Trading Pairs</h5>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'trading:trading_chart_symbol' 'BTCUSDT' %}" class="btn btn-glass">BTC/USDT</a>
+                    <a href="{% url 'trading:trading_chart_symbol' 'ETHUSDT' %}" class="btn btn-glass">ETH/USDT</a>
+                    <a href="{% url 'trading:trading_chart_symbol' 'BNBUSDT' %}" class="btn btn-glass">BNB/USDT</a>
+                    <a href="{% url 'trading:trading_chart_symbol' 'SOLUSDT' %}" class="btn btn-glass">SOL/USDT</a>
+                    <a href="{% url 'trading:trading_chart_symbol' 'ADAUSDT' %}" class="btn btn-glass">ADA/USDT</a>
+                    <a href="{% url 'trading:trading_chart_symbol' 'XRPUSDT' %}" class="btn btn-glass">XRP/USDT</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Load latest signals from your API
+    function loadLatestSignals() {
+        fetch('{% url "signals:api_latest" %}')
+            .then(res => res.json())
+            .then(data => {
+                if (data.success && data.signals.length > 0) {
+                    let html = '';
+                    data.signals.slice(0, 5).forEach(signal => {
+                        const typeClass = signal.position_type === 'LONG' ? 'price-up' : 'price-down';
+                        const typeIcon = signal.position_type === 'LONG' ? '▲' : '▼';
+                        
+                        html += `
+                            <tr onclick="window.location.href='/signals/${signal.id}/'">
+                                <td>
+                                    <div class="fw-bold">${signal.analyst || 'Pro Trader'}</div>
+                                    <small class="text-muted">@${signal.analyst_id || 'trader'}</small>
+                                </td>
+                                <td class="fw-bold">${signal.symbol}</td>
+                                <td class="${typeClass}">${typeIcon} ${signal.position_type}</td>
+                                <td>$${parseFloat(signal.entry).toFixed(2)}</td>
+                                <td>$${parseFloat(signal.tp1).toFixed(2)}</td>
+                                <td>$${parseFloat(signal.sl).toFixed(2)}</td>
+                                <td><i class="far fa-eye me-1"></i> ${signal.views || 0}</td>
+                                <td>
+                                    <a href="/signals/${signal.id}/" class="btn btn-sm btn-glass">
+                                        <i class="fas fa-arrow-right"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    document.getElementById('latestSignals').innerHTML = html;
+                } else {
+                    document.getElementById('latestSignals').innerHTML = `
+                        <tr>
+                            <td colspan="8" class="text-center py-4">
+                                <p class="text-muted mb-0">No signals available yet</p>
+                            </td>
+                        </tr>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('Error loading signals:', error);
+                document.getElementById('latestSignals').innerHTML = `
+                    <tr>
+                        <td colspan="8" class="text-center py-4">
+                            <p class="text-muted mb-0">Failed to load signals</p>
+                        </td>
+                    </tr>
+                `;
+            });
+    }
+
+    // Load premium signals
+    function loadPremiumSignals() {
+        fetch('{% url "signals:api_latest" %}?premium=true')
+            .then(res => res.json())
+            .then(data => {
+                if (data.success && data.signals.length > 0) {
+                    let html = '';
+                    data.signals.slice(0, 4).forEach(signal => {
+                        const typeClass = signal.position_type === 'LONG' ? 'price-up' : 'price-down';
+                        const typeIcon = signal.position_type === 'LONG' ? '▲' : '▼';
+                        
+                        html += `
+                            <div class="col-md-3 col-6">
+                                <div class="binance-card text-center p-3" onclick="window.location.href='/signals/${signal.id}/'">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="fw-bold">${signal.symbol}</span>
+                                        <span class="badge" style="background: var(--primary-orange); color: #000;">$${signal.price}</span>
+                                    </div>
+                                    <div class="${typeClass}">${typeIcon} ${signal.position_type}</div>
+                                    <div class="stat-number small mt-2">$${parseFloat(signal.entry).toFixed(2)}</div>
+                                    <div class="d-flex justify-content-between mt-2 small">
+                                        <span class="text-muted">TP: $${parseFloat(signal.tp1).toFixed(2)}</span>
+                                        <span class="text-muted">SL: $${parseFloat(signal.sl).toFixed(2)}</span>
+                                    </div>
+                                    <button class="btn btn-sm btn-glass-primary mt-2 w-100">Buy for $${signal.price}</button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    document.getElementById('premiumSignals').innerHTML = html;
+                } else {
+                    document.getElementById('premiumSignals').innerHTML = `
+                        <div class="col-12 text-center py-4">
+                            <p class="text-muted">No premium signals available</p>
+                        </div>
+                    `;
+                }
+            });
+    }
+
+    // Load top earners
+    function loadTopEarners() {
+        // This would come from your API
+        const earners = [
+            { name: 'CryptoMaster', earnings: 12500, signals: 156 },
+            { name: 'TraderPro', earnings: 8700, signals: 142 },
+            { name: 'BlockchainWiz', earnings: 5400, signals: 98 },
+            { name: 'SignalKing', earnings: 3200, signals: 87 },
+            { name: 'MoonHunter', earnings: 2100, signals: 76 }
+        ];
+        
+        let html = '';
+        earners.forEach((earner, index) => {
+            html += `
+                <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-secondary">
+                    <div class="d-flex align-items-center">
+                        <span class="rank-badge me-2">${index + 1}</span>
+                        <div>
+                            <div class="fw-bold">${earner.name}</div>
+                            <small class="text-muted">${earner.signals} signals</small>
+                        </div>
+                    </div>
+                    <div class="text-success">$${earner.earnings}</div>
+                </div>
+            `;
+        });
+        document.getElementById('topEarners').innerHTML = html;
+    }
+
+    // Load recent community posts
+    function loadRecentPosts() {
+        // This would come from your API
+        const posts = [
+            { title: 'BTC breakout incoming?', user: 'CryptoMaster', views: 1234, time: '5 min ago' },
+            { title: 'My ETH analysis for this week', user: 'TraderPro', views: 987, time: '12 min ago' },
+            { title: 'Altcoin season starting!', user: 'BlockchainWiz', views: 756, time: '24 min ago' },
+            { title: 'How I made 200% on SOL', user: 'SignalKing', views: 543, time: '35 min ago' },
+            { title: 'Market sentiment update', user: 'MoonHunter', views: 321, time: '47 min ago' }
+        ];
+        
+        let html = '';
+        posts.forEach(post => {
+            html += `
+                <div class="mb-3 pb-2 border-bottom border-secondary">
+                    <div class="fw-bold small mb-1">${post.title}</div>
+                    <div class="d-flex justify-content-between">
+                        <small class="text-muted">by ${post.user}</small>
+                        <small class="text-muted"><i class="far fa-eye me-1"></i>${post.views}</small>
+                    </div>
+                    <small class="text-muted"><i class="far fa-clock me-1"></i>${post.time}</small>
+                </div>
+            `;
+        });
+        document.getElementById('recentPosts').innerHTML = html;
+    }
+
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadLatestSignals();
+        loadPremiumSignals();
+        loadTopEarners();
+        loadRecentPosts();
+        
+        // Refresh data periodically
+        setInterval(loadLatestSignals, 30000);
+        setInterval(loadPremiumSignals, 60000);
+    });
+</script>
+{% endblock %}

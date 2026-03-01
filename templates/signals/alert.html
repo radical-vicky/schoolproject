@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Price Alerts - CryptoSignal Pro{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="display-5 fw-bold">Price Alerts</h1>
+            <p class="text-secondary">Manage your price notifications</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'signals:create_alert' %}" class="btn btn-primary">
+                <i class="fas fa-plus-circle me-2"></i>Create Alert
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        {% for alert in alerts %}
+            <div class="col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h5 class="card-title mb-1">{{ alert.symbol }}</h5>
+                                <p class="mb-2">
+                                    <span class="badge bg-info">{{ alert.condition }}</span>
+                                    <span class="badge {% if alert.is_active %}bg-success{% else %}bg-secondary{% endif %}">
+                                        {% if alert.is_active %}Active{% else %}Inactive{% endif %}
+                                    </span>
+                                </p>
+                                <p class="mb-0">
+                                    <strong>Price:</strong> ${{ alert.price|floatformat:2 }}
+                                </p>
+                                <small class="text-secondary">Created: {{ alert.created_at|date:"M d, Y" }}</small>
+                            </div>
+                            <div>
+                                <a href="{% url 'signals:delete_alert' alert.id %}" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="text-center py-5">
+                    <i class="fas fa-bell fa-4x mb-3 text-secondary"></i>
+                    <h3>No Alerts</h3>
+                    <p class="text-secondary">You haven't created any price alerts yet.</p>
+                    <a href="{% url 'signals:create_alert' %}" class="btn btn-primary mt-3">
+                        <i class="fas fa-plus-circle me-2"></i>Create Your First Alert
+                    </a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

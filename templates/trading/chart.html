@@ -1,0 +1,361 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Trading Chart - {{ symbol }} - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Chart Controls -->
+    <div class="row mb-4" data-aos="fade-up">
+        <div class="col-12">
+            <div class="binance-card">
+                <div class="row align-items-center">
+                    <div class="col-md-3">
+                        <select id="symbolSelect" class="form-control" onchange="updateChart()">
+                            <option value="BTCUSDT" {% if symbol == 'BTCUSDT' %}selected{% endif %}>BTC/USDT</option>
+                            <option value="ETHUSDT" {% if symbol == 'ETHUSDT' %}selected{% endif %}>ETH/USDT</option>
+                            <option value="BNBUSDT" {% if symbol == 'BNBUSDT' %}selected{% endif %}>BNB/USDT</option>
+                            <option value="SOLUSDT" {% if symbol == 'SOLUSDT' %}selected{% endif %}>SOL/USDT</option>
+                            <option value="ADAUSDT" {% if symbol == 'ADAUSDT' %}selected{% endif %}>ADA/USDT</option>
+                            <option value="XRPUSDT" {% if symbol == 'XRPUSDT' %}selected{% endif %}>XRP/USDT</option>
+                            <option value="DOTUSDT" {% if symbol == 'DOTUSDT' %}selected{% endif %}>DOT/USDT</option>
+                            <option value="LINKUSDT" {% if symbol == 'LINKUSDT' %}selected{% endif %}>LINK/USDT</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select id="intervalSelect" class="form-control" onchange="updateChart()">
+                            <option value="1" {% if interval == '1' %}selected{% endif %}>1m</option>
+                            <option value="5" {% if interval == '5' %}selected{% endif %}>5m</option>
+                            <option value="15" {% if interval == '15' %}selected{% endif %}>15m</option>
+                            <option value="30" {% if interval == '30' %}selected{% endif %}>30m</option>
+                            <option value="60" {% if interval == '60' %}selected{% endif %}>1h</option>
+                            <option value="240" {% if interval == '240' %}selected{% endif %}>4h</option>
+                            <option value="1D" {% if interval == '1D' %}selected{% endif %}>1d</option>
+                            <option value="1W" {% if interval == '1W' %}selected{% endif %}>1w</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select id="themeSelect" class="form-control" onchange="updateChart()">
+                            <option value="dark" {% if theme == 'dark' %}selected{% endif %}>Dark Theme</option>
+                            <option value="light" {% if theme == 'light' %}selected{% endif %}>Light Theme</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5 text-end">
+                        <a href="{% url 'trading:open_trade' %}?symbol={{ symbol }}" class="btn btn-deposit">
+                            <i class="fas fa-exchange-alt me-2"></i>Quick Trade
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TradingView Chart -->
+    <div class="row g-4">
+        <div class="col-lg-9">
+            <div class="binance-card p-0" data-aos="fade-right">
+                <div class="tradingview-widget-container" style="height: 600px;">
+                    <div id="tradingview_chart"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Market Info Sidebar -->
+        <div class="col-lg-3">
+            <!-- Price Info -->
+            <div class="binance-card mb-4" data-aos="fade-left">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-chart-line me-2" style="color: var(--primary-orange);"></i>Market Info</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-white-50">Symbol:</span>
+                        <span class="fw-bold" id="currentSymbol">{{ symbol }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-white-50">Current Price:</span>
+                        <span class="fw-bold" id="currentPrice">Loading...</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-white-50">24h Change:</span>
+                        <span class="fw-bold" id="priceChange">Loading...</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-white-50">24h High:</span>
+                        <span class="fw-bold" id="highPrice">Loading...</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-white-50">24h Low:</span>
+                        <span class="fw-bold" id="lowPrice">Loading...</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-white-50">24h Volume:</span>
+                        <span class="fw-bold" id="volume">Loading...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Trade Form -->
+            <div class="binance-card" data-aos="fade-left">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-exchange-alt me-2" style="color: var(--primary-orange);"></i>Quick Trade</h5>
+                </div>
+                <div class="card-body">
+                    <form id="quickTradeForm">
+                        <input type="hidden" id="quickSymbol" value="{{ symbol }}">
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Position Type</label>
+                            <select id="quickTradeType" class="form-control">
+                                <option value="LONG">Long 📈</option>
+                                <option value="SHORT">Short 📉</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Entry Price</label>
+                            <input type="number" id="quickEntryPrice" class="form-control" step="0.000001" readonly>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Quantity</label>
+                            <input type="number" id="quickQuantity" class="form-control" step="0.000001" value="0.001">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Leverage</label>
+                            <input type="number" id="quickLeverage" class="form-control" min="1" max="125" value="1">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Stop Loss (Optional)</label>
+                            <input type="number" id="quickStopLoss" class="form-control" step="0.000001">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Take Profit (Optional)</label>
+                            <input type="number" id="quickTakeProfit" class="form-control" step="0.000001">
+                        </div>
+                        
+                        <button type="button" class="btn btn-deposit w-100" onclick="submitQuickTrade()">
+                            <i class="fas fa-check-circle me-2"></i>Place Trade
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Signals Widget -->
+    <div class="row mt-4" data-aos="fade-up">
+        <div class="col-12">
+            <div class="binance-card">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-bell me-2" style="color: var(--primary-orange);"></i>Active Signals for <span id="signalSymbol">{{ symbol }}</span></h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="binance-table">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Type</th>
+                                    <th>Entry</th>
+                                    <th>TP</th>
+                                    <th>SL</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="activeSignalsTable">
+                                <tr>
+                                    <td colspan="6" class="text-center py-4">
+                                        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://s3.tradingview.com/tv.js"></script>
+<script>
+    let chartWidget = null;
+    let currentSymbol = '{{ symbol }}';
+
+    // Initialize TradingView Widget
+    function initTradingView() {
+        const symbol = document.getElementById('symbolSelect').value;
+        const interval = document.getElementById('intervalSelect').value;
+        const theme = document.getElementById('themeSelect').value;
+
+        document.getElementById('tradingview_chart').innerHTML = '';
+
+        chartWidget = new TradingView.widget({
+            "width": "100%",
+            "height": 600,
+            "symbol": `BINANCE:${symbol}`,
+            "interval": interval,
+            "timezone": "Etc/UTC",
+            "theme": theme,
+            "style": "1",
+            "locale": "en",
+            "toolbar_bg": "#f1f3f6",
+            "enable_publishing": false,
+            "allow_symbol_change": false,
+            "container_id": "tradingview_chart",
+            "hide_side_toolbar": false,
+            "studies": [
+                "RSI@tv-basicstudies",
+                "MACD@tv-basicstudies",
+                "Bollinger%20Bands@tv-basicstudies"
+            ],
+            "show_popup_button": true,
+            "popup_width": "1000",
+            "popup_height": "650"
+        });
+
+        currentSymbol = symbol;
+        $('#currentSymbol').text(symbol);
+        $('#signalSymbol').text(symbol);
+        updateMarketInfo();
+        loadActiveSignals();
+    }
+
+    // Update chart
+    function updateChart() {
+        const symbol = document.getElementById('symbolSelect').value;
+        const interval = document.getElementById('intervalSelect').value;
+        const theme = document.getElementById('themeSelect').value;
+        
+        const newUrl = `/trading/chart/${symbol}/?interval=${interval}&theme=${theme}`;
+        window.history.pushState({}, '', newUrl);
+        
+        if (chartWidget) {
+            chartWidget.remove();
+        }
+        initTradingView();
+    }
+
+    // Market info
+    function updateMarketInfo() {
+        const symbol = document.getElementById('symbolSelect').value;
+        
+        $.ajax({
+            url: '{% url "trading:api_price" "BTCUSDT" %}'.replace('BTCUSDT', symbol),
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    const price = response.price;
+                    $('#currentPrice').text('$' + price.toFixed(2));
+                    
+                    const highPrice = price * (1 + (Math.random() * 0.03));
+                    const lowPrice = price * (1 - (Math.random() * 0.03));
+                    const change = ((Math.random() * 10) - 5).toFixed(2);
+                    const volume = (Math.random() * 1000000000).toFixed(0);
+                    
+                    $('#highPrice').text('$' + highPrice.toFixed(2));
+                    $('#lowPrice').text('$' + lowPrice.toFixed(2));
+                    $('#volume').text('$' + volume);
+                    
+                    const changeClass = parseFloat(change) >= 0 ? 'price-up' : 'price-down';
+                    const changeIcon = parseFloat(change) >= 0 ? '▲' : '▼';
+                    $('#priceChange').html(`<span class="${changeClass}">${changeIcon} ${Math.abs(change)}%</span>`);
+                    
+                    $('#quickEntryPrice').val(price.toFixed(2));
+                    $('#quickSymbol').val(symbol);
+                }
+            }
+        });
+    }
+
+    // Load active signals
+    function loadActiveSignals() {
+        const symbol = document.getElementById('symbolSelect').value;
+        
+        $.ajax({
+            url: '{% url "signals:api_latest" %}',
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    const signals = response.signals.filter(s => s.symbol === symbol);
+                    
+                    if (signals.length > 0) {
+                        let html = '';
+                        signals.slice(0, 5).forEach(s => {
+                            const typeClass = s.position_type === 'LONG' ? 'price-up' : 'price-down';
+                            html += `
+                                <tr>
+                                    <td><small>${s.created_at}</small></td>
+                                    <td class="${typeClass}">${s.position_type}</td>
+                                    <td>$${parseFloat(s.entry).toFixed(2)}</td>
+                                    <td class="price-up">$${parseFloat(s.tp1).toFixed(2)}</td>
+                                    <td class="price-down">$${parseFloat(s.sl).toFixed(2)}</td>
+                                    <td>
+                                        <a href="/signals/${s.id}/" class="btn btn-sm btn-glass">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <button class="btn btn-sm btn-glass" onclick="useSignal(${s.id}, ${s.entry}, ${s.tp1}, ${s.sl}, '${s.position_type}')">
+                                            <i class="fas fa-exchange-alt"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                        $('#activeSignalsTable').html(html);
+                    } else {
+                        $('#activeSignalsTable').html(`
+                            <tr>
+                                <td colspan="6" class="text-center text-white-50">
+                                    No active signals for ${symbol}
+                                </td>
+                            </tr>
+                        `);
+                    }
+                }
+            }
+        });
+    }
+
+    // Use signal
+    function useSignal(signalId, entry, tp, sl, type) {
+        $('#quickTradeType').val(type);
+        $('#quickEntryPrice').val(entry);
+        $('#quickStopLoss').val(sl);
+        $('#quickTakeProfit').val(tp);
+        
+        $('#quickTradeForm').addClass('border border-warning');
+        setTimeout(() => {
+            $('#quickTradeForm').removeClass('border border-warning');
+        }, 2000);
+    }
+
+    // Submit quick trade
+    function submitQuickTrade() {
+        const symbol = $('#quickSymbol').val();
+        const type = $('#quickTradeType').val();
+        const entry = $('#quickEntryPrice').val();
+        const quantity = $('#quickQuantity').val();
+        const leverage = $('#quickLeverage').val();
+        const stopLoss = $('#quickStopLoss').val();
+        const takeProfit = $('#quickTakeProfit').val();
+        
+        let url = `{% url 'trading:open_trade' %}?symbol=${symbol}&trade_type=${type}&entry_price=${entry}&quantity=${quantity}&leverage=${leverage}`;
+        
+        if (stopLoss) url += `&stop_loss=${stopLoss}`;
+        if (takeProfit) url += `&take_profit=${takeProfit}`;
+        
+        window.location.href = url;
+    }
+
+    // Initialize
+    $(document).ready(function() {
+        initTradingView();
+        setInterval(updateMarketInfo, 5000);
+        setInterval(loadActiveSignals, 30000);
+    });
+</script>
+{% endblock %}

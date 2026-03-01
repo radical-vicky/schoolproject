@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Signals - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="row mb-4" data-aos="fade-up">
+        <div class="col-12">
+            <div class="binance-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="display-6 fw-bold mb-1">My Signals</h1>
+                        <p class="text-white-50 mb-0">Manage your trading signals</p>
+                    </div>
+                    <a href="{% url 'signals:create' %}" class="btn btn-deposit">
+                        <i class="fas fa-plus-circle me-2"></i>Create New Signal
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4" data-aos="fade-up" data-aos-delay="50">
+        <div class="col-md-3">
+            <div class="binance-card text-center">
+                <div class="card-body">
+                    <div class="stat-number">{{ total_signals|default:"0" }}</div>
+                    <div class="stat-label">Total Signals</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="binance-card text-center">
+                <div class="card-body">
+                    <div class="stat-number">{{ active_signals|default:"0" }}</div>
+                    <div class="stat-label">Active</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="binance-card text-center">
+                <div class="card-body">
+                    <div class="stat-number">{{ total_views|default:"0" }}</div>
+                    <div class="stat-label">Total Views</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="binance-card text-center">
+                <div class="card-body">
+                    <div class="stat-number">${{ total_earnings|default:"0" }}</div>
+                    <div class="stat-label">Earnings</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Signals List -->
+    <div class="binance-card" data-aos="fade-up">
+        <div class="table-responsive">
+            <table class="binance-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Symbol</th>
+                        <th>Type</th>
+                        <th>Entry</th>
+                        <th>TP1</th>
+                        <th>SL</th>
+                        <th>Status</th>
+                        <th>Views</th>
+                        <th>Likes</th>
+                        <th>Earnings</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for signal in page_obj %}
+                    <tr>
+                        <td><small>{{ signal.created_at|date:"Y-m-d H:i" }}</small></td>
+                        <td class="fw-bold">{{ signal.symbol }}</td>
+                        <td class="{% if signal.position_type == 'LONG' %}price-up{% else %}price-down{% endif %}">
+                            {{ signal.position_type }}
+                        </td>
+                        <td>${{ signal.entry_min|floatformat:2 }}</td>
+                        <td class="price-up">${{ signal.tp1|floatformat:2 }}</td>
+                        <td class="price-down">${{ signal.stop_loss|floatformat:2 }}</td>
+                        <td>
+                            {% if signal.status == 'ACTIVE' %}
+                                <span class="badge" style="background: var(--binance-green); color: #000;">Active</span>
+                            {% elif signal.status == 'TP1_HIT' %}
+                                <span class="badge" style="background: var(--primary-orange); color: #000;">TP1 Hit</span>
+                            {% elif signal.status == 'SL_HIT' %}
+                                <span class="badge" style="background: var(--binance-red); color: #fff;">SL Hit</span>
+                            {% else %}
+                                <span class="rank-badge">{{ signal.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ signal.views }}</td>
+                        <td>{{ signal.total_likes }}</td>
+                        <td>
+                            {% if signal.reward_paid %}
+                                <span class="price-up">${{ signal.reward_amount }}</span>
+                            {% elif signal.is_premium and signal.purchased_by.exists %}
+                                <span class="price-up">${{ signal.price }} x {{ signal.purchased_by.count }}</span>
+                            {% else %}
+                                <span class="text-white-50">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{% url 'signals:detail' signal.id %}" class="btn btn-sm btn-glass" title="View">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'signals:edit' signal.id %}" class="btn btn-sm btn-glass" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'signals:delete' signal.id %}" class="btn btn-sm btn-glass" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="11" class="text-center py-5">
+                            <i class="fas fa-chart-line fa-3x mb-3 text-white-50"></i>
+                            <p class="text-white-50">You haven't created any signals yet.</p>
+                            <a href="{% url 'signals:create' %}" class="btn btn-deposit mt-2">
+                                Create Your First Signal
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <div class="mt-4">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

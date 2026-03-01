@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Close Trade - CryptoSignal Pro{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-6 mx-auto">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0"><i class="fas fa-times-circle me-2"></i>Close Trade</h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info mb-4">
+                        <h6 class="alert-heading">Trade Details</h6>
+                        <p class="mb-1"><strong>Symbol:</strong> {{ trade.symbol }} ({{ trade.trade_type }})</p>
+                        <p class="mb-1"><strong>Entry Price:</strong> ${{ trade.entry_price|floatformat:2 }}</p>
+                        <p class="mb-1"><strong>Quantity:</strong> {{ trade.quantity|floatformat:4 }}</p>
+                        <p class="mb-0"><strong>Current PnL:</strong> <span id="currentPnl">Calculating...</span></p>
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        {{ form|crispy }}
+                        
+                        <div class="alert alert-warning mt-3">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Are you sure you want to close this trade? This action cannot be undone.
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'trading:active_trades' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-check-circle me-2"></i>Close Trade
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Get current price and calculate PnL
+    $.ajax({
+        url: '{% url "trading:api_price" trade.symbol %}',
+        method: 'GET',
+        success: function(response) {
+            if (response.success) {
+                const currentPrice = response.price;
+                const entryPrice = {{ trade.entry_price }};
+                const quantity = {{ trade.quantity }};
+                const tradeType = '{{ trade.trade_type }}';
+                
+                let pnl;
+                if (tradeType === 'LONG') {
+                    pnl = (currentPrice - entryPrice) * quantity;
+                } else {
+                    pnl = (entryPrice - currentPrice) * quantity;
+                }
+                
+                const pnlClass = pnl >= 0 ? 'text-success' : 'text-danger';
+                $('#currentPnl').html(`<span class="${pnlClass}">$${pnl.toFixed(2)}</span>`);
+                
+                // Pre-fill exit price with current price
+                $('#id_exit_price').val(currentPrice.toFixed(2));
+            }
+        }
+    });
+</script>
+{% endblock %}

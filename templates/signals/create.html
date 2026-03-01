@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Create Signal - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- Header -->
+            <div class="binance-card mb-4" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-plus-circle me-2" style="color: var(--primary-orange);"></i>Create New Trading Signal</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" id="signalForm">
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {% for error in form.non_field_errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <!-- Basic Info -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label">Symbol</label>
+                                {{ form.symbol }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Position Type</label>
+                                {{ form.position_type }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Timeframe</label>
+                                {{ form.timeframe }}
+                            </div>
+                        </div>
+
+                        <!-- Entry Prices -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Entry Price (Min)</label>
+                                {{ form.entry_min }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Entry Price (Max) <small class="text-white-50">(Optional)</small></label>
+                                {{ form.entry_max }}
+                            </div>
+                        </div>
+
+                        <!-- Take Profit Levels -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label">Take Profit 1</label>
+                                {{ form.tp1 }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Take Profit 2 <small class="text-white-50">(Optional)</small></label>
+                                {{ form.tp2 }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Take Profit 3 <small class="text-white-50">(Optional)</small></label>
+                                {{ form.tp3 }}
+                            </div>
+                        </div>
+
+                        <!-- Stop Loss -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Stop Loss</label>
+                                {{ form.stop_loss }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Leverage</label>
+                                {{ form.leverage }}
+                            </div>
+                        </div>
+
+                        <!-- Risk Management -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Recommended Margin (USDT)</label>
+                                {{ form.recommended_margin }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Signal Strength</label>
+                                {{ form.signal_strength }}
+                            </div>
+                        </div>
+
+                        <!-- Premium Settings -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    {{ form.is_premium }}
+                                    <label class="form-check-label" for="{{ form.is_premium.id_for_label }}">
+                                        Premium Signal (Paid)
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6" id="priceField" style="display: none;">
+                                <label class="form-label">Price (USDT)</label>
+                                {{ form.price }}
+                            </div>
+                        </div>
+
+                        <!-- Analysis -->
+                        <div class="mb-4">
+                            <label class="form-label">Analysis / Reasoning</label>
+                            {{ form.analysis }}
+                        </div>
+
+                        <!-- Chart Image -->
+                        <div class="mb-4">
+                            <label class="form-label">Chart Image</label>
+                            {{ form.chart_image }}
+                            <small class="text-white-50">Upload a screenshot of your chart analysis</small>
+                        </div>
+
+                        <!-- Risk/Reward Preview -->
+                        <div class="binance-card mb-4" id="riskPreview" style="display: none;">
+                            <div class="card-body">
+                                <h6 class="mb-3">Risk/Reward Preview</h6>
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="text-center">
+                                            <span class="text-white-50 d-block">Risk</span>
+                                            <span class="price-down fw-bold" id="riskPercent">0%</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="text-center">
+                                            <span class="text-white-50 d-block">Reward</span>
+                                            <span class="price-up fw-bold" id="rewardPercent">0%</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="text-center">
+                                            <span class="text-white-50 d-block">R:R Ratio</span>
+                                            <span class="fw-bold" id="rrRatio">1:0</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="progress mt-3" style="height: 8px;">
+                                    <div class="progress-bar bg-danger" role="progressbar" id="riskBar" style="width: 0%"></div>
+                                    <div class="progress-bar bg-success" role="progressbar" id="rewardBar" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Buttons -->
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'signals:list' %}" class="btn btn-glass">Cancel</a>
+                            <button type="submit" class="btn btn-deposit">Publish Signal</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tips Card -->
+            <div class="binance-card" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-lightbulb me-2" style="color: var(--primary-orange);"></i>Signal Tips</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Include clear entry and exit levels</li>
+                        <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Explain your reasoning in analysis</li>
+                        <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Add chart images for better clarity</li>
+                        <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Premium signals can earn you money</li>
+                        <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Quality signals get more views and tips</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Show/hide price field based on premium checkbox
+    document.getElementById('{{ form.is_premium.id_for_label }}').addEventListener('change', function() {
+        document.getElementById('priceField').style.display = this.checked ? 'block' : 'none';
+    });
+
+    // Calculate risk/reward in real-time
+    function calculateRiskReward() {
+        const entryMin = parseFloat(document.getElementById('{{ form.entry_min.id_for_label }}')?.value) || 0;
+        const tp1 = parseFloat(document.getElementById('{{ form.tp1.id_for_label }}')?.value) || 0;
+        const sl = parseFloat(document.getElementById('{{ form.stop_loss.id_for_label }}')?.value) || 0;
+        const leverage = parseFloat(document.getElementById('{{ form.leverage.id_for_label }}')?.value) || 1;
+        const positionType = document.getElementById('{{ form.position_type.id_for_label }}')?.value;
+
+        if (entryMin > 0 && tp1 > 0 && sl > 0 && positionType) {
+            let risk, reward;
+            if (positionType === 'LONG') {
+                risk = (entryMin - sl) / entryMin * 100 * leverage;
+                reward = (tp1 - entryMin) / entryMin * 100 * leverage;
+            } else {
+                risk = (sl - entryMin) / entryMin * 100 * leverage;
+                reward = (entryMin - tp1) / entryMin * 100 * leverage;
+            }
+
+            document.getElementById('riskPercent').textContent = Math.abs(risk).toFixed(2) + '%';
+            document.getElementById('rewardPercent').textContent = reward.toFixed(2) + '%';
+            
+            const rr = Math.abs(risk) > 0 ? (reward / Math.abs(risk)).toFixed(2) : 0;
+            document.getElementById('rrRatio').textContent = '1:' + rr;
+
+            const total = Math.abs(risk) + reward;
+            if (total > 0) {
+                document.getElementById('riskBar').style.width = (Math.abs(risk) / total * 100) + '%';
+                document.getElementById('rewardBar').style.width = (reward / total * 100) + '%';
+            }
+
+            document.getElementById('riskPreview').style.display = 'block';
+        }
+    }
+
+    // Add event listeners
+    ['{{ form.entry_min.id_for_label }}', '{{ form.tp1.id_for_label }}', '{{ form.stop_loss.id_for_label }}', 
+     '{{ form.leverage.id_for_label }}', '{{ form.position_type.id_for_label }}'].forEach(id => {
+        const element = document.getElementById(id);
+        if (element) {
+            element.addEventListener('input', calculateRiskReward);
+            element.addEventListener('change', calculateRiskReward);
+        }
+    });
+</script>
+{% endblock %}

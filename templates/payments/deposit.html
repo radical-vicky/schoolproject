@@ -1,0 +1,475 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Deposit Funds - CryptoSignal Pro{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="fas fa-download me-2"></i>Deposit Funds</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Balance Info -->
+                    <div class="alert alert-info mb-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-wallet me-2"></i>Current Balance:</span>
+                            <span class="fw-bold">${{ user.available_balance|default:"0.00" }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Payment Method Tabs -->
+                    <ul class="nav nav-tabs mb-4" id="paymentTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="mpesa-tab" data-bs-toggle="tab" data-bs-target="#mpesa" type="button" role="tab">
+                                <i class="fas fa-mobile-alt me-2"></i>M-Pesa
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="paypal-tab" data-bs-toggle="tab" data-bs-target="#paypal" type="button" role="tab">
+                                <i class="fab fa-paypal me-2"></i>PayPal
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="crypto-tab" data-bs-toggle="tab" data-bs-target="#crypto" type="button" role="tab">
+                                <i class="fab fa-bitcoin me-2"></i>Cryptocurrency
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="bank-tab" data-bs-toggle="tab" data-bs-target="#bank" type="button" role="tab">
+                                <i class="fas fa-university me-2"></i>Bank Transfer
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Tab Content -->
+                    <div class="tab-content" id="paymentTabContent">
+                        <!-- M-Pesa Tab -->
+                        <div class="tab-pane fade show active" id="mpesa" role="tabpanel">
+                            <form method="post" action="{% url 'payments:deposit' %}" id="mpesaForm">
+                                {% csrf_token %}
+                                <input type="hidden" name="method" value="MPESA">
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">M-Pesa Phone Number</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-dark border-secondary">+254</span>
+                                        <input type="text" name="mpesa_phone" class="form-control" placeholder="712345678" required>
+                                    </div>
+                                    <small class="text-secondary">Enter your M-Pesa registered phone number</small>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Amount (KES)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-dark border-secondary">KES</span>
+                                        <input type="number" name="amount" class="form-control" min="10" step="10" value="100" required>
+                                    </div>
+                                    <small class="text-secondary">Minimum deposit: KES 10</small>
+                                </div>
+
+                                <input type="hidden" name="currency" value="KES">
+
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    You will receive an STK push on your phone to complete the payment.
+                                </div>
+
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="fas fa-mobile-alt me-2"></i>Pay with M-Pesa
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- PayPal Tab -->
+                        <div class="tab-pane fade" id="paypal" role="tabpanel">
+                            <form method="post" action="{% url 'payments:deposit' %}" id="paypalForm">
+                                {% csrf_token %}
+                                <input type="hidden" name="method" value="PAYPAL">
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">PayPal Email</label>
+                                    <input type="email" name="paypal_email" class="form-control" placeholder="your-email@example.com" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Amount (USD)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-dark border-secondary">$</span>
+                                        <input type="number" name="amount" class="form-control" min="10" step="0.01" value="100" required>
+                                    </div>
+                                    <small class="text-secondary">Minimum deposit: $10 USD</small>
+                                </div>
+
+                                <input type="hidden" name="currency" value="USD">
+
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    You will be redirected to PayPal to complete your payment.
+                                </div>
+
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fab fa-paypal me-2"></i>Pay with PayPal
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Crypto Tab -->
+                        <div class="tab-pane fade" id="crypto" role="tabpanel">
+                            <form method="post" action="{% url 'payments:deposit' %}" id="cryptoForm">
+                                {% csrf_token %}
+                                <input type="hidden" name="method" value="CRYPTO">
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Select Cryptocurrency</label>
+                                    <select name="currency" class="form-select" required>
+                                        <option value="USDT">USDT (ERC20)</option>
+                                        <option value="USDC">USDC (BEP20)</option>
+                                        <option value="BTC">Bitcoin</option>
+                                        <option value="ETH">Ethereum</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Amount</label>
+                                    <input type="number" name="amount" class="form-control" min="10" step="0.01" value="100" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Your Wallet Address (for refunds)</label>
+                                    <input type="text" name="crypto_address" class="form-control" placeholder="0x..." required>
+                                </div>
+
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    Make sure you're sending to the correct network. Transactions cannot be reversed.
+                                </div>
+
+                                <button type="submit" class="btn btn-warning w-100">
+                                    <i class="fab fa-bitcoin me-2"></i>Generate Payment Address
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Bank Transfer Tab -->
+                        <div class="tab-pane fade" id="bank" role="tabpanel">
+                            <form method="post" action="{% url 'payments:deposit' %}" enctype="multipart/form-data" id="bankForm">
+                                {% csrf_token %}
+                                <input type="hidden" name="method" value="BANK">
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Amount (KES)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-dark border-secondary">KES</span>
+                                        <input type="number" name="amount" class="form-control" min="1000" step="100" value="1000" required>
+                                    </div>
+                                    <small class="text-secondary">Minimum deposit: KES 1,000</small>
+                                </div>
+
+                                <input type="hidden" name="currency" value="KES">
+
+                                <div class="mb-3">
+                                    <label class="form-label">Upload Payment Slip</label>
+                                    <input type="file" name="bank_slip" class="form-control" accept="image/*" required>
+                                    <small class="text-secondary">Upload a screenshot or photo of your bank transfer</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Transaction Reference (Optional)</label>
+                                    <input type="text" name="bank_reference" class="form-control" placeholder="Enter bank reference if available">
+                                </div>
+
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>Bank Details:</strong><br>
+                                    Bank: Equity Bank<br>
+                                    Account Name: CryptoSignal Pro Ltd<br>
+                                    Account Number: 1234567890<br>
+                                    Branch: Nairobi
+                                </div>
+
+                                <button type="submit" class="btn btn-info w-100">
+                                    <i class="fas fa-upload me-2"></i>Submit Deposit Request
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Deposits -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Deposits</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Method</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for deposit in recent_deposits %}
+                                <tr>
+                                    <td>{{ deposit.created_at|date:"M d, Y H:i" }}</td>
+                                    <td>
+                                        {% if deposit.method == 'MPESA' %}
+                                            <i class="fas fa-mobile-alt text-success me-1"></i> M-Pesa
+                                        {% elif deposit.method == 'PAYPAL' %}
+                                            <i class="fab fa-paypal text-primary me-1"></i> PayPal
+                                        {% elif deposit.method == 'CRYPTO' %}
+                                            <i class="fab fa-bitcoin text-warning me-1"></i> Crypto
+                                        {% elif deposit.method == 'BANK' %}
+                                            <i class="fas fa-university text-info me-1"></i> Bank
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ deposit.amount }} {{ deposit.currency }}</td>
+                                    <td>
+                                        {% if deposit.status == 'COMPLETED' %}
+                                            <span class="badge bg-success">Completed</span>
+                                        {% elif deposit.status == 'PENDING' %}
+                                            <span class="badge bg-warning">Pending</span>
+                                        {% elif deposit.status == 'PROCESSING' %}
+                                            <span class="badge bg-info">Processing</span>
+                                        {% elif deposit.status == 'FAILED' %}
+                                            <span class="badge bg-danger">Failed</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-secondary">No deposits yet</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="{% url 'payments:transactions' %}" class="btn btn-sm btn-outline-primary">
+                            View All Transactions <i class="fas fa-arrow-right ms-2"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Sidebar -->
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Deposit Info</h5>
+                </div>
+                <div class="card-body">
+                    <h6>Processing Times</h6>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><i class="fas fa-mobile-alt text-success me-2"></i>M-Pesa: Instant</li>
+                        <li class="mb-2"><i class="fab fa-paypal text-primary me-2"></i>PayPal: Instant</li>
+                        <li class="mb-2"><i class="fab fa-bitcoin text-warning me-2"></i>Crypto: 1-30 minutes</li>
+                        <li class="mb-2"><i class="fas fa-university text-info me-2"></i>Bank: 1-3 business days</li>
+                    </ul>
+
+                    <hr class="border-secondary">
+
+                    <h6>Fees</h6>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><i class="fas fa-mobile-alt text-success me-2"></i>M-Pesa: 0%</li>
+                        <li class="mb-2"><i class="fab fa-paypal text-primary me-2"></i>PayPal: 2.9% + $0.30</li>
+                        <li class="mb-2"><i class="fab fa-bitcoin text-warning me-2"></i>Crypto: Network fees apply</li>
+                        <li class="mb-2"><i class="fas fa-university text-info me-2"></i>Bank: KES 50</li>
+                    </ul>
+
+                    <hr class="border-secondary">
+
+                    <h6>Limits</h6>
+                    <ul class="list-unstyled">
+                        <li class="mb-1">Minimum: $10 / KES 1,000</li>
+                        <li class="mb-1">Maximum per transaction: $10,000</li>
+                        <li>Daily limit: $50,000</li>
+                    </ul>
+
+                    <hr class="border-secondary">
+
+                    <div class="alert alert-success small mb-0">
+                        <i class="fas fa-shield-alt me-2"></i>
+                        All payments are secure and encrypted
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Links -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-link me-2"></i>Quick Links</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'payments:withdraw' %}" class="btn btn-outline-danger">
+                            <i class="fas fa-upload me-2"></i>Withdraw Funds
+                        </a>
+                        <a href="{% url 'payments:transactions' %}" class="btn btn-outline-info">
+                            <i class="fas fa-history me-2"></i>Transaction History
+                        </a>
+                        <a href="{% url 'payments:payment_methods' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-credit-card me-2"></i>Manage Payment Methods
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Crypto Payment Modal -->
+<div class="modal fade" id="cryptoPaymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark">
+            <div class="modal-header">
+                <h5 class="modal-title">Complete Crypto Payment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-4">
+                    <img id="cryptoQRCode" src="" alt="Payment QR Code" class="img-fluid" style="max-width: 200px;">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Send exactly</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="cryptoAmountToSend" readonly>
+                        <span class="input-group-text bg-dark border-secondary" id="cryptoCurrencySymbol">USDT</span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">To this address</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="cryptoPaymentAddress" readonly>
+                        <button class="btn btn-outline-primary" onclick="copyAddress()" type="button">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Send only the selected cryptocurrency to this address. Sending other assets may result in loss.
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Transaction Hash (after sending)</label>
+                    <input type="text" class="form-control" id="cryptoTxHash" placeholder="0x...">
+                    <input type="hidden" id="cryptoDepositId">
+                </div>
+
+                <button class="btn btn-success w-100" onclick="verifyCryptoPayment()" type="button">
+                    <i class="fas fa-check-circle me-2"></i>I've Sent the Payment
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Handle crypto form submission
+    $('#cryptoForm').submit(function(e) {
+        e.preventDefault();
+        
+        $.ajax({
+            url: '/api/payments/crypto/create/',
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            data: {
+                currency: $('select[name="currency"]').val(),
+                amount: $('input[name="amount"]').val(),
+                address: $('input[name="crypto_address"]').val()
+            },
+            success: function(response) {
+                if (response.success) {
+                    $('#cryptoQRCode').attr('src', response.qr_code);
+                    $('#cryptoAmountToSend').val(response.amount);
+                    $('#cryptoCurrencySymbol').text(response.currency);
+                    $('#cryptoPaymentAddress').val(response.address);
+                    $('#cryptoDepositId').val(response.deposit_id);
+                    $('#cryptoPaymentModal').modal('show');
+                } else {
+                    alert('Error: ' + response.error);
+                }
+            },
+            error: function() {
+                alert('Error generating payment address');
+            }
+        });
+    });
+
+    function copyAddress() {
+        const address = $('#cryptoPaymentAddress').val();
+        navigator.clipboard.writeText(address);
+        alert('Address copied to clipboard!');
+    }
+
+    function verifyCryptoPayment() {
+        const txHash = $('#cryptoTxHash').val();
+        const depositId = $('#cryptoDepositId').val();
+
+        if (!txHash) {
+            alert('Please enter the transaction hash');
+            return;
+        }
+
+        $.ajax({
+            url: '/api/payments/crypto/verify/',
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            data: {
+                deposit_id: depositId,
+                tx_hash: txHash
+            },
+            success: function(response) {
+                if (response.success) {
+                    alert('Payment verified! Funds will be credited soon.');
+                    location.reload();
+                } else {
+                    alert('Error: ' + response.error);
+                }
+            },
+            error: function() {
+                alert('Error verifying payment');
+            }
+        });
+    }
+</script>
+
+<style>
+    .nav-tabs .nav-link {
+        color: var(--text-secondary);
+        border: none;
+        padding: 0.75rem 1rem;
+    }
+    .nav-tabs .nav-link:hover {
+        color: var(--text-primary);
+        background: rgba(108, 92, 231, 0.1);
+        border-radius: 8px 8px 0 0;
+    }
+    .nav-tabs .nav-link.active {
+        color: var(--accent-primary);
+        background: transparent;
+        border-bottom: 2px solid var(--accent-primary);
+    }
+    .tab-pane {
+        padding: 20px 0;
+    }
+</style>
+{% endblock %}

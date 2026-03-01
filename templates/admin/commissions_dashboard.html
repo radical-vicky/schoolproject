@@ -1,0 +1,140 @@
+{% extends 'admin/base_site.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mb-4">Commissions Dashboard</h1>
+    
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5>Total Admin Commission</h5>
+                    <h2>${{ total_admin_commission|floatformat:2 }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5>Total Creator Commission</h5>
+                    <h2>${{ total_creator_commission|floatformat:2 }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5>Total Referral Commission</h5>
+                    <h2>${{ total_referral_commission|floatformat:2 }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <h5>Total Signal Sales</h5>
+                    <h2>{{ total_signal_sales }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Signal Purchases with Commissions -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>Signal Purchases with Commissions</h5>
+        </div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>User</th>
+                        <th>Signal</th>
+                        <th>Amount</th>
+                        <th>Admin Commission</th>
+                        <th>Creator Commission</th>
+                        <th>Referral Commission</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for purchase in signal_purchases %}
+                    <tr>
+                        <td>{{ purchase.created_at|date:"Y-m-d H:i" }}</td>
+                        <td>{{ purchase.user.username }}</td>
+                        <td>{{ purchase.signal.symbol|default:"Package" }}</td>
+                        <td>${{ purchase.amount_paid|floatformat:2 }}</td>
+                        <td class="text-primary">${{ purchase.admin_commission|floatformat:2 }}</td>
+                        <td class="text-success">${{ purchase.creator_commission|floatformat:2 }}</td>
+                        <td class="text-info">${{ purchase.referral_commission|floatformat:2 }}</td>
+                        <td>
+                            {% if purchase.status == 'COMPLETED' %}
+                                <span class="badge bg-success">Completed</span>
+                            {% elif purchase.status == 'PENDING' %}
+                                <span class="badge bg-warning">Pending</span>
+                            {% else %}
+                                <span class="badge bg-danger">{{ purchase.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center">No signal purchases yet</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Transactions with Commissions -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>Transactions with Commissions</h5>
+        </div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>User</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>Admin Commission</th>
+                        <th>Creator Commission</th>
+                        <th>Referral Commission</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transaction in transactions %}
+                    <tr>
+                        <td>{{ transaction.created_at|date:"Y-m-d H:i" }}</td>
+                        <td>{{ transaction.user.username }}</td>
+                        <td>{{ transaction.transaction_type }}</td>
+                        <td>${{ transaction.amount|floatformat:2 }}</td>
+                        <td class="text-primary">${{ transaction.admin_commission|floatformat:2 }}</td>
+                        <td class="text-success">${{ transaction.creator_commission|floatformat:2 }}</td>
+                        <td class="text-info">${{ transaction.referral_commission|floatformat:2 }}</td>
+                        <td>
+                            {% if transaction.status == 'COMPLETED' %}
+                                <span class="badge bg-success">Completed</span>
+                            {% else %}
+                                <span class="badge bg-warning">{{ transaction.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center">No transactions with commissions yet</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,318 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Community - CryptoSignal Pro{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <!-- Main Content -->
+        <div class="col-lg-8">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="display-5 fw-bold">Community</h1>
+                    <p class="text-secondary">Share ideas, analysis, and connect with other traders</p>
+                </div>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'social:create_post' %}" class="btn btn-primary">
+                        <i class="fas fa-plus-circle me-2"></i>Create Post
+                    </a>
+                {% endif %}
+            </div>
+
+            <!-- Search/Filter Bar -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-4">
+                            <input type="text" name="query" class="form-control" placeholder="Search posts..." value="{{ request.GET.query }}">
+                        </div>
+                        <div class="col-md-3">
+                            <select name="post_type" class="form-select">
+                                <option value="">All Types</option>
+                                <option value="SIGNAL" {% if request.GET.post_type == 'SIGNAL' %}selected{% endif %}>Trading Signal</option>
+                                <option value="ANALYSIS" {% if request.GET.post_type == 'ANALYSIS' %}selected{% endif %}>Market Analysis</option>
+                                <option value="EDUCATION" {% if request.GET.post_type == 'EDUCATION' %}selected{% endif %}>Educational</option>
+                                <option value="NEWS" {% if request.GET.post_type == 'NEWS' %}selected{% endif %}>Crypto News</option>
+                                <option value="GENERAL" {% if request.GET.post_type == 'GENERAL' %}selected{% endif %}>General</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select name="sort_by" class="form-select">
+                                <option value="-created_at" {% if request.GET.sort_by == '-created_at' %}selected{% endif %}>Latest</option>
+                                <option value="-views" {% if request.GET.sort_by == '-views' %}selected{% endif %}>Most Viewed</option>
+                                <option value="-likes" {% if request.GET.sort_by == '-likes' %}selected{% endif %}>Most Liked</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Posts Feed -->
+            {% for post in page_obj %}
+                <div class="card mb-4 post-card">
+                    <div class="card-body">
+                        <!-- Post Header -->
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="flex-shrink-0">
+                                {% if post.user.profile.profile_picture %}
+                                    <img src="{{ post.user.profile.profile_picture.url }}" class="rounded-circle" width="50" height="50" style="object-fit: cover;">
+                                {% else %}
+                                    <i class="fas fa-user-circle fa-3x text-secondary"></i>
+                                {% endif %}
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h6 class="mb-0 fw-bold">
+                                    <a href="{% url 'accounts:profile' post.user.username %}" class="text-white text-decoration-none">
+                                        {{ post.user.username }}
+                                    </a>
+                                </h6>
+                                <div class="d-flex align-items-center gap-2">
+                                    <small class="text-secondary">{{ post.created_at|timesince }} ago</small>
+                                    <span class="badge bg-info">{{ post.get_post_type_display }}</span>
+                                    {% if post.is_featured %}
+                                        <span class="badge" style="background: var(--accent-primary);">Featured</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Post Title -->
+                        <h5 class="card-title mb-3">
+                            <a href="{% url 'social:post_detail' post.id %}" class="text-white text-decoration-none">
+                                {{ post.title }}
+                            </a>
+                        </h5>
+
+                        <!-- Post Content Preview -->
+                        <p class="card-text text-secondary mb-3">
+                            {{ post.content|truncatewords:50 }}
+                        </p>
+
+                        <!-- Post Image Preview -->
+                        {% if post.image %}
+                            <div class="mb-3">
+                                <img src="{{ post.image.url }}" class="img-fluid rounded" style="max-height: 300px; width: auto;" alt="Post image">
+                            </div>
+                        {% endif %}
+
+                        <!-- Post Stats -->
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="d-flex gap-3">
+                                <span class="text-secondary">
+                                    <i class="far fa-eye"></i> {{ post.views }}
+                                </span>
+                                <span class="text-secondary">
+                                    <i class="far fa-heart"></i> {{ post.total_likes }}
+                                </span>
+                                <span class="text-secondary">
+                                    <i class="far fa-comment"></i> {{ post.total_comments }}
+                                </span>
+                            </div>
+                            <a href="{% url 'social:post_detail' post.id %}" class="btn btn-sm btn-outline-primary">
+                                Read More <i class="fas fa-arrow-right ms-2"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="text-center py-5">
+                    <i class="fas fa-users fa-4x mb-3 text-secondary"></i>
+                    <h3>No Posts Yet</h3>
+                    <p class="text-secondary">Be the first to share something with the community!</p>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'social:create_post' %}" class="btn btn-primary mt-3">
+                            <i class="fas fa-plus-circle me-2"></i>Create First Post
+                        </a>
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.query %}&query={{ request.GET.query }}{% endif %}{% if request.GET.post_type %}&post_type={{ request.GET.post_type }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}">
+                                    <i class="fas fa-chevron-left"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if page_obj.number == num %}
+                                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}{% if request.GET.query %}&query={{ request.GET.query }}{% endif %}{% if request.GET.post_type %}&post_type={{ request.GET.post_type }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}">
+                                        {{ num }}
+                                    </a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.query %}&query={{ request.GET.query }}{% endif %}{% if request.GET.post_type %}&post_type={{ request.GET.post_type }}{% endif %}{% if request.GET.sort_by %}&sort_by={{ request.GET.sort_by }}{% endif %}">
+                                    <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Trending Posts -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-fire me-2" style="color: var(--warning);"></i>Trending</h5>
+                </div>
+                <div class="card-body">
+                    <div id="trendingPosts">
+                        <div class="text-center py-3">
+                            <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <span class="ms-2">Loading trending posts...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Contributors -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-trophy me-2" style="color: var(--warning);"></i>Top Contributors</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush bg-transparent">
+                        <!-- This would be populated from backend -->
+                        <div class="list-group-item bg-transparent d-flex align-items-center">
+                            <span class="badge bg-primary me-3">1</span>
+                            <i class="fas fa-user-circle fa-2x me-3 text-secondary"></i>
+                            <div>
+                                <h6 class="mb-0">CryptoMaster</h6>
+                                <small class="text-secondary">156 posts</small>
+                            </div>
+                        </div>
+                        <div class="list-group-item bg-transparent d-flex align-items-center">
+                            <span class="badge bg-primary me-3">2</span>
+                            <i class="fas fa-user-circle fa-2x me-3 text-secondary"></i>
+                            <div>
+                                <h6 class="mb-0">TraderPro</h6>
+                                <small class="text-secondary">142 posts</small>
+                            </div>
+                        </div>
+                        <div class="list-group-item bg-transparent d-flex align-items-center">
+                            <span class="badge bg-primary me-3">3</span>
+                            <i class="fas fa-user-circle fa-2x me-3 text-secondary"></i>
+                            <div>
+                                <h6 class="mb-0">BlockchainWiz</h6>
+                                <small class="text-secondary">98 posts</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Post Types -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Post Types</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush bg-transparent">
+                        <a href="?post_type=SIGNAL" class="list-group-item bg-transparent d-flex justify-content-between align-items-center">
+                            Trading Signals
+                            <span class="badge bg-primary">24</span>
+                        </a>
+                        <a href="?post_type=ANALYSIS" class="list-group-item bg-transparent d-flex justify-content-between align-items-center">
+                            Market Analysis
+                            <span class="badge bg-primary">18</span>
+                        </a>
+                        <a href="?post_type=EDUCATION" class="list-group-item bg-transparent d-flex justify-content-between align-items-center">
+                            Educational
+                            <span class="badge bg-primary">12</span>
+                        </a>
+                        <a href="?post_type=NEWS" class="list-group-item bg-transparent d-flex justify-content-between align-items-center">
+                            Crypto News
+                            <span class="badge bg-primary">9</span>
+                        </a>
+                        <a href="?post_type=GENERAL" class="list-group-item bg-transparent d-flex justify-content-between align-items-center">
+                            General
+                            <span class="badge bg-primary">15</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Load trending posts
+    $.ajax({
+        url: '{% url "social:api_trending" %}',
+        method: 'GET',
+        success: function(response) {
+            if (response.success && response.posts.length > 0) {
+                let html = '';
+                response.posts.forEach(post => {
+                    html += `
+                        <div class="d-flex align-items-center mb-3 pb-2 border-bottom border-secondary">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-user-circle fa-2x text-secondary"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h6 class="mb-1">
+                                    <a href="/social/${post.id}/" class="text-white text-decoration-none">
+                                        ${post.title}
+                                    </a>
+                                </h6>
+                                <small class="text-secondary">
+                                    <i class="far fa-eye me-1"></i> ${post.views}
+                                    <i class="far fa-heart ms-2 me-1"></i> ${post.likes}
+                                </small>
+                            </div>
+                        </div>
+                    `;
+                });
+                $('#trendingPosts').html(html);
+            } else {
+                $('#trendingPosts').html('<p class="text-secondary text-center mb-0">No trending posts</p>');
+            }
+        },
+        error: function() {
+            $('#trendingPosts').html('<p class="text-danger text-center mb-0">Error loading trending posts</p>');
+        }
+    });
+</script>
+
+<style>
+    .post-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .post-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(108, 92, 231, 0.2);
+    }
+    .list-group-item {
+        border-bottom-color: var(--border-color);
+    }
+    .list-group-item:last-child {
+        border-bottom: none;
+    }
+</style>
+{% endblock %}

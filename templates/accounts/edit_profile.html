@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit Profile - CryptoSignal Pro{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-user-edit me-2"></i>Edit Profile</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Display messages -->
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <!-- Display form errors -->
+                    {% if form.errors %}
+                        <div class="alert alert-danger">
+                            <strong>Please correct the following errors:</strong>
+                            <ul>
+                                {% for field, errors in form.errors.items %}
+                                    {% for error in errors %}
+                                        <li>{{ field|title }}: {{ error }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+
+                    <form method="post" enctype="multipart/form-data" id="profileForm">
+                        {% csrf_token %}
+                        
+                        <!-- Profile Picture Preview -->
+                        <div class="text-center mb-4">
+                            <div class="position-relative d-inline-block">
+                                {% if profile.profile_picture %}
+                                    <img src="{{ profile.profile_picture.url }}" class="rounded-circle" width="120" height="120" style="object-fit: cover;" id="profilePreview">
+                                {% else %}
+                                    <i class="fas fa-user-circle fa-5x text-secondary" id="profilePreviewIcon"></i>
+                                    <img src="" class="rounded-circle" width="120" height="120" style="object-fit: cover; display: none;" id="profilePreview">
+                                {% endif %}
+                                <div class="mt-2">
+                                    <label for="{{ form.profile_picture.id_for_label }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-camera me-1"></i>Change Photo
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Profile Picture Field (hidden visually) -->
+                        <div class="mb-3">
+                            {{ form.profile_picture }}
+                            {% if form.profile_picture.help_text %}
+                                <small class="form-text text-muted">{{ form.profile_picture.help_text }}</small>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Bio -->
+                        <div class="mb-3">
+                            <label for="{{ form.bio.id_for_label }}" class="form-label">Bio</label>
+                            {{ form.bio }}
+                            {% if form.bio.help_text %}
+                                <small class="form-text text-muted">{{ form.bio.help_text }}</small>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Date of Birth -->
+                        <div class="mb-3">
+                            <label for="{{ form.date_of_birth.id_for_label }}" class="form-label">Date of Birth</label>
+                            {{ form.date_of_birth }}
+                            {% if form.date_of_birth.help_text %}
+                                <small class="form-text text-muted">{{ form.date_of_birth.help_text }}</small>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Location -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.country.id_for_label }}" class="form-label">Country</label>
+                                {{ form.country }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.city.id_for_label }}" class="form-label">City</label>
+                                {{ form.city }}
+                            </div>
+                        </div>
+
+                        <!-- Social Media -->
+                        <h5 class="mt-4 mb-3">Social Media Links</h5>
+                        <div class="mb-3">
+                            <label for="{{ form.twitter.id_for_label }}" class="form-label">
+                                <i class="fab fa-twitter text-info me-1"></i>Twitter
+                            </label>
+                            {{ form.twitter }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.telegram.id_for_label }}" class="form-label">
+                                <i class="fab fa-telegram text-primary me-1"></i>Telegram
+                            </label>
+                            {{ form.telegram }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.discord.id_for_label }}" class="form-label">
+                                <i class="fab fa-discord text-primary me-1"></i>Discord
+                            </label>
+                            {{ form.discord }}
+                        </div>
+
+                        <!-- Payment Information -->
+                        <h5 class="mt-4 mb-3">Payment Information</h5>
+                        <div class="mb-3">
+                            <label for="{{ form.mpesa_phone.id_for_label }}" class="form-label">
+                                <i class="fas fa-mobile-alt text-success me-1"></i>M-Pesa Phone Number
+                            </label>
+                            {{ form.mpesa_phone }}
+                            <div class="form-text text-secondary">Used for withdrawals to M-Pesa</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.bank_name.id_for_label }}" class="form-label">
+                                <i class="fas fa-university text-warning me-1"></i>Bank Name
+                            </label>
+                            {{ form.bank_name }}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.bank_account_name.id_for_label }}" class="form-label">Account Name</label>
+                                {{ form.bank_account_name }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.bank_account_number.id_for_label }}" class="form-label">Account Number</label>
+                                {{ form.bank_account_number }}
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'accounts:profile' user.username %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Account Information Card -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Account Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Username:</strong> {{ user.username }}</p>
+                            <p><strong>Email:</strong> {{ user.email }}</p>
+                            <p><strong>Phone:</strong> {{ user.phone_number|default:"Not set" }}</p>
+                            <p><strong>Member since:</strong> {{ user.date_joined|date:"F j, Y" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Email Verified:</strong> 
+                                {% if user.email_verified %}
+                                    <span class="badge bg-success">Yes</span>
+                                {% else %}
+                                    <span class="badge bg-warning">No</span>
+                                {% endif %}
+                            </p>
+                            <p><strong>Phone Verified:</strong>
+                                {% if user.phone_verified %}
+                                    <span class="badge bg-success">Yes</span>
+                                {% else %}
+                                    <span class="badge bg-warning">No</span>
+                                {% endif %}
+                            </p>
+                            <p><strong>Account Activated:</strong>
+                                {% if user.account_activated %}
+                                    <span class="badge bg-success">Yes</span>
+                                {% else %}
+                                    <span class="badge bg-warning">No</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Get the file input element
+    const profilePictureInput = document.getElementById('{{ form.profile_picture.id_for_label }}');
+    const profilePreview = document.getElementById('profilePreview');
+    const profilePreviewIcon = document.getElementById('profilePreviewIcon');
+    
+    // Image preview functionality
+    if (profilePictureInput) {
+        profilePictureInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    if (profilePreview) {
+                        profilePreview.src = e.target.result;
+                        profilePreview.style.display = 'inline';
+                        if (profilePreviewIcon) {
+                            profilePreviewIcon.style.display = 'none';
+                        }
+                    }
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    // Optional: Add character counter for bio
+    const bioField = document.getElementById('{{ form.bio.id_for_label }}');
+    if (bioField) {
+        const maxLength = 500;
+        const counter = document.createElement('small');
+        counter.className = 'form-text text-secondary float-end';
+        bioField.parentNode.appendChild(counter);
+        
+        function updateCounter() {
+            const remaining = maxLength - bioField.value.length;
+            counter.textContent = `${remaining} characters remaining`;
+            if (remaining < 50) {
+                counter.style.color = '#ff4d4d';
+            } else {
+                counter.style.color = '#9aa4bf';
+            }
+        }
+        
+        bioField.addEventListener('input', updateCounter);
+        updateCounter();
+    }
+</script>
+{% endblock %}

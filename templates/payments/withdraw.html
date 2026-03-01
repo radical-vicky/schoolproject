@@ -1,0 +1,342 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Withdraw Funds - CryptoSignal Pro{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-upload me-2 text-danger"></i>Withdraw Funds</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Balance Info -->
+                    <div class="alert alert-info mb-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-wallet me-2"></i>Available Balance:</span>
+                            <span class="fw-bold">${{ user.available_balance|default:"0.00" }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Withdrawal Method Selection -->
+                    <ul class="nav nav-pills mb-4" id="withdrawTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="withdraw-mpesa-tab" data-bs-toggle="pill" data-bs-target="#withdraw-mpesa" type="button" role="tab">
+                                <i class="fas fa-mobile-alt me-2"></i>M-Pesa
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="withdraw-paypal-tab" data-bs-toggle="pill" data-bs-target="#withdraw-paypal" type="button" role="tab">
+                                <i class="fab fa-paypal me-2"></i>PayPal
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="withdraw-crypto-tab" data-bs-toggle="pill" data-bs-target="#withdraw-crypto" type="button" role="tab">
+                                <i class="fab fa-bitcoin me-2"></i>Crypto
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="withdraw-bank-tab" data-bs-toggle="pill" data-bs-target="#withdraw-bank" type="button" role="tab">
+                                <i class="fas fa-university me-2"></i>Bank
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Tab Content -->
+                    <div class="tab-content" id="withdrawTabContent">
+                        <!-- M-Pesa Withdrawal -->
+                        <div class="tab-pane fade show active" id="withdraw-mpesa" role="tabpanel">
+                            <form id="mpesaWithdrawForm">
+                                {% csrf_token %}
+                                <div class="mb-3">
+                                    <label class="form-label">M-Pesa Phone Number</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-dark border-secondary">+254</span>
+                                        <input type="text" class="form-control" id="withdrawMpesaPhone" value="{{ user.profile.mpesa_phone|default:'' }}" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Amount (KES)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-dark border-secondary">KES</span>
+                                        <input type="number" class="form-control" id="withdrawMpesaAmount" min="100" step="100" required>
+                                    </div>
+                                    <small class="text-secondary">Minimum withdrawal: KES 100 | Fee: KES 27</small>
+                                </div>
+
+                                <button type="submit" class="btn btn-danger w-100">
+                                    <i class="fas fa-mobile-alt me-2"></i>Withdraw to M-Pesa
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- PayPal Withdrawal -->
+                        <div class="tab-pane fade" id="withdraw-paypal" role="tabpanel">
+                            <form id="paypalWithdrawForm">
+                                {% csrf_token %}
+                                <div class="mb-3">
+                                    <label class="form-label">PayPal Email</label>
+                                    <input type="email" class="form-control" id="withdrawPaypalEmail" value="{{ user.paypal_email|default:'' }}" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Amount (USD)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-dark border-secondary">$</span>
+                                        <input type="number" class="form-control" id="withdrawPaypalAmount" min="20" step="0.01" required>
+                                    </div>
+                                    <small class="text-secondary">Minimum withdrawal: $20 | Fee: 2%</small>
+                                </div>
+
+                                <button type="submit" class="btn btn-danger w-100">
+                                    <i class="fab fa-paypal me-2"></i>Withdraw to PayPal
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Crypto Withdrawal -->
+                        <div class="tab-pane fade" id="withdraw-crypto" role="tabpanel">
+                            <form id="cryptoWithdrawForm">
+                                {% csrf_token %}
+                                <div class="mb-3">
+                                    <label class="form-label">Currency</label>
+                                    <select class="form-select" id="withdrawCryptoCurrency" required>
+                                        <option value="USDT">USDT (ERC20)</option>
+                                        <option value="USDC">USDC (BEP20)</option>
+                                        <option value="BTC">Bitcoin</option>
+                                        <option value="ETH">Ethereum</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Wallet Address</label>
+                                    <input type="text" class="form-control" id="withdrawCryptoAddress" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Amount</label>
+                                    <input type="number" class="form-control" id="withdrawCryptoAmount" min="10" step="0.01" required>
+                                </div>
+
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    Double-check the wallet address. Crypto transactions are irreversible.
+                                </div>
+
+                                <button type="submit" class="btn btn-danger w-100">
+                                    <i class="fab fa-bitcoin me-2"></i>Withdraw Crypto
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Bank Withdrawal -->
+                        <div class="tab-pane fade" id="withdraw-bank" role="tabpanel">
+                            <form id="bankWithdrawForm">
+                                {% csrf_token %}
+                                <div class="mb-3">
+                                    <label class="form-label">Bank Name</label>
+                                    <input type="text" class="form-control" id="withdrawBankName" value="{{ user.profile.bank_name|default:'' }}" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Account Name</label>
+                                    <input type="text" class="form-control" id="withdrawAccountName" value="{{ user.profile.bank_account_name|default:'' }}" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Account Number</label>
+                                    <input type="text" class="form-control" id="withdrawAccountNumber" value="{{ user.profile.bank_account_number|default:'' }}" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Amount (KES)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-dark border-secondary">KES</span>
+                                        <input type="number" class="form-control" id="withdrawBankAmount" min="1000" step="100" required>
+                                    </div>
+                                    <small class="text-secondary">Minimum withdrawal: KES 1,000 | Fee: KES 50</small>
+                                </div>
+
+                                <div class="alert alert-info">
+                                    <i class="fas fa-clock me-2"></i>
+                                    Bank transfers take 1-3 business days to process.
+                                </div>
+
+                                <button type="submit" class="btn btn-danger w-100">
+                                    <i class="fas fa-university me-2"></i>Withdraw to Bank
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Withdrawal History -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-history me-2"></i>Withdrawal History</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Method</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for withdrawal in recent_withdrawals %}
+                                <tr>
+                                    <td>{{ withdrawal.created_at|date:"M d, Y H:i" }}</td>
+                                    <td>
+                                        {% if withdrawal.method == 'MPESA' %}
+                                            <i class="fas fa-mobile-alt text-success me-1"></i> M-Pesa
+                                        {% elif withdrawal.method == 'PAYPAL' %}
+                                            <i class="fab fa-paypal text-primary me-1"></i> PayPal
+                                        {% elif withdrawal.method == 'CRYPTO' %}
+                                            <i class="fab fa-bitcoin text-warning me-1"></i> Crypto
+                                        {% elif withdrawal.method == 'BANK' %}
+                                            <i class="fas fa-university text-info me-1"></i> Bank
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ withdrawal.amount }} {{ withdrawal.currency }}</td>
+                                    <td>
+                                        {% if withdrawal.status == 'COMPLETED' %}
+                                            <span class="badge bg-success">Completed</span>
+                                        {% elif withdrawal.status == 'PENDING' %}
+                                            <span class="badge bg-warning">Pending</span>
+                                        {% elif withdrawal.status == 'PROCESSING' %}
+                                            <span class="badge bg-info">Processing</span>
+                                        {% elif withdrawal.status == 'FAILED' %}
+                                            <span class="badge bg-danger">Failed</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-secondary">No withdrawals yet</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Sidebar -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Withdrawal Info</h5>
+                </div>
+                <div class="card-body">
+                    <h6>Current Balance</h6>
+                    <h3 class="text-danger mb-4">${{ user.available_balance|default:"0.00" }}</h3>
+
+                    <h6>Withdrawal Limits</h6>
+                    <ul class="list-unstyled">
+                        <li class="mb-2">Minimum: $10 / KES 1,000</li>
+                        <li class="mb-2">Maximum per transaction: $5,000</li>
+                        <li class="mb-2">Daily limit: $10,000</li>
+                    </ul>
+
+                    <hr class="border-secondary">
+
+                    <h6>Processing Times</h6>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><i class="fas fa-mobile-alt text-success me-2"></i>M-Pesa: 5-30 min</li>
+                        <li class="mb-2"><i class="fab fa-paypal text-primary me-2"></i>PayPal: 1-2 hours</li>
+                        <li class="mb-2"><i class="fab fa-bitcoin text-warning me-2"></i>Crypto: 10-60 min</li>
+                        <li class="mb-2"><i class="fas fa-university text-info me-2"></i>Bank: 1-3 days</li>
+                    </ul>
+
+                    <hr class="border-secondary">
+
+                    <div class="alert alert-warning small mb-0">
+                        <i class="fas fa-shield-alt me-2"></i>
+                        For security, withdrawals are manually reviewed and may take longer during weekends.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Withdrawal Success Modal -->
+<div class="modal fade" id="withdrawalSuccessModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark">
+            <div class="modal-header border-success">
+                <h5 class="modal-title text-success">
+                    <i class="fas fa-check-circle me-2"></i>Withdrawal Requested
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <i class="fas fa-clock fa-4x text-warning mb-3"></i>
+                <h5>Your withdrawal is being processed</h5>
+                <p class="text-secondary mb-0">You'll receive a notification when completed.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // M-Pesa withdrawal
+    $('#mpesaWithdrawForm').submit(function(e) {
+        e.preventDefault();
+        const phone = $('#withdrawMpesaPhone').val();
+        const amount = $('#withdrawMpesaAmount').val();
+
+        if (confirm(`Request withdrawal of KES ${amount} to ${phone}?`)) {
+            // Add your withdrawal API call here
+            $('#withdrawalSuccessModal').modal('show');
+        }
+    });
+
+    // PayPal withdrawal
+    $('#paypalWithdrawForm').submit(function(e) {
+        e.preventDefault();
+        const email = $('#withdrawPaypalEmail').val();
+        const amount = $('#withdrawPaypalAmount').val();
+
+        if (confirm(`Request withdrawal of $${amount} to ${email}?`)) {
+            $('#withdrawalSuccessModal').modal('show');
+        }
+    });
+
+    // Crypto withdrawal
+    $('#cryptoWithdrawForm').submit(function(e) {
+        e.preventDefault();
+        const currency = $('#withdrawCryptoCurrency').val();
+        const address = $('#withdrawCryptoAddress').val();
+        const amount = $('#withdrawCryptoAmount').val();
+
+        if (confirm(`Request withdrawal of ${amount} ${currency} to ${address}?`)) {
+            $('#withdrawalSuccessModal').modal('show');
+        }
+    });
+
+    // Bank withdrawal
+    $('#bankWithdrawForm').submit(function(e) {
+        e.preventDefault();
+        const amount = $('#withdrawBankAmount').val();
+
+        if (confirm(`Request withdrawal of KES ${amount} to your bank account?`)) {
+            $('#withdrawalSuccessModal').modal('show');
+        }
+    });
+</script>
+{% endblock %}

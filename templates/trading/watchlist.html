@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Watchlist - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="row mb-4" data-aos="fade-up">
+        <div class="col-12">
+            <div class="binance-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="display-6 fw-bold mb-1">Watchlist</h1>
+                        <p class="text-white-50 mb-0">Monitor your favorite trading pairs</p>
+                    </div>
+                    <button type="button" class="btn btn-deposit" data-bs-toggle="modal" data-bs-target="#createWatchlistModal">
+                        <i class="fas fa-plus-circle me-2"></i>Create Watchlist
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Watchlist Modal -->
+    <div class="modal fade" id="createWatchlistModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-plus-circle me-2" style="color: var(--primary-orange);"></i>Create Watchlist</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label">Watchlist Name</label>
+                            <input type="text" name="name" class="form-control" placeholder="e.g., My Favorite Pairs" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Select Symbols</label>
+                            <select name="symbols" class="form-control" multiple size="10" required>
+                                <option value="BTCUSDT">BTC/USDT</option>
+                                <option value="ETHUSDT">ETH/USDT</option>
+                                <option value="BNBUSDT">BNB/USDT</option>
+                                <option value="SOLUSDT">SOL/USDT</option>
+                                <option value="ADAUSDT">ADA/USDT</option>
+                                <option value="XRPUSDT">XRP/USDT</option>
+                                <option value="DOTUSDT">DOT/USDT</option>
+                                <option value="LINKUSDT">LINK/USDT</option>
+                                <option value="AVAXUSDT">AVAX/USDT</option>
+                                <option value="MATICUSDT">MATIC/USDT</option>
+                                <option value="LTCUSDT">LTC/USDT</option>
+                                <option value="ATOMUSDT">ATOM/USDT</option>
+                            </select>
+                            <small class="text-white-50">Hold Ctrl/Cmd to select multiple</small>
+                        </div>
+                        <button type="submit" class="btn btn-deposit w-100">Create Watchlist</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Watchlists -->
+    {% for item in watchlist_data %}
+    <div class="binance-card mb-4" data-aos="fade-up">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">{{ item.watchlist.name }}</h5>
+            <a href="{% url 'trading:delete_watchlist' item.watchlist.id %}" class="btn btn-sm btn-glass text-danger">
+                <i class="fas fa-trash"></i>
+            </a>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="binance-table">
+                    <thead>
+                        <tr>
+                            <th>Symbol</th>
+                            <th>Price</th>
+                            <th>24h Change</th>
+                            <th>24h High</th>
+                            <th>24h Low</th>
+                            <th>Volume</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for symbol_data in item.symbols %}
+                        <tr>
+                            <td class="fw-bold">{{ symbol_data.symbol }}</td>
+                            <td id="price-{{ symbol_data.symbol }}">${{ symbol_data.price|floatformat:2|default:"Loading..." }}</td>
+                            <td id="change-{{ symbol_data.symbol }}" class="{% if symbol_data.change > 0 %}price-up{% elif symbol_data.change < 0 %}price-down{% endif %}">
+                                {{ symbol_data.change|default:"0" }}%
+                            </td>
+                            <td id="high-{{ symbol_data.symbol }}">${{ symbol_data.high|floatformat:2|default:"-" }}</td>
+                            <td id="low-{{ symbol_data.symbol }}">${{ symbol_data.low|floatformat:2|default:"-" }}</td>
+                            <td id="volume-{{ symbol_data.symbol }}">${{ symbol_data.volume|default:"0" }}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <a href="{% url 'trading:trading_chart_symbol' symbol_data.symbol %}" class="btn btn-sm btn-glass" title="Chart">
+                                        <i class="fas fa-chart-line"></i>
+                                    </a>
+                                    <a href="{% url 'trading:open_trade' %}?symbol={{ symbol_data.symbol }}" class="btn btn-sm btn-glass" title="Trade">
+                                        <i class="fas fa-exchange-alt"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center text-white-50">
+                                No symbols in this watchlist
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="binance-card text-center py-5" data-aos="fade-up">
+        <i class="fas fa-star fa-4x mb-3 text-white-50"></i>
+        <h3>No Watchlists</h3>
+        <p class="text-white-50">Create a watchlist to track your favorite trading pairs.</p>
+        <button type="button" class="btn btn-deposit mt-3" data-bs-toggle="modal" data-bs-target="#createWatchlistModal">
+            Create Your First Watchlist
+        </button>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+    function updateWatchlistPrices() {
+        {% for item in watchlist_data %}
+            {% for symbol_data in item.symbols %}
+                (function(symbol) {
+                    $.ajax({
+                        url: '{% url "trading:api_price" "BTCUSDT" %}'.replace('BTCUSDT', symbol),
+                        method: 'GET',
+                        success: function(response) {
+                            if (response.success) {
+                                $(`#price-${symbol}`).text('$' + response.price.toFixed(2));
+                                $(`#change-${symbol}`).text(response.change.toFixed(2) + '%');
+                                if (response.change >= 0) {
+                                    $(`#change-${symbol}`).removeClass('price-down').addClass('price-up');
+                                } else {
+                                    $(`#change-${symbol}`).removeClass('price-up').addClass('price-down');
+                                }
+                                $(`#high-${symbol}`).text('$' + response.high.toFixed(2));
+                                $(`#low-${symbol}`).text('$' + response.low.toFixed(2));
+                                $(`#volume-${symbol}`).text('$' + (response.volume / 1000000).toFixed(2) + 'M');
+                            }
+                        }
+                    });
+                })('{{ symbol_data.symbol }}');
+            {% endfor %}
+        {% endfor %}
+    }
+
+    updateWatchlistPrices();
+    setInterval(updateWatchlistPrices, 10000);
+</script>
+{% endblock %}

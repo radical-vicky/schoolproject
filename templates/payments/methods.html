@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment Methods - CryptoSignal Pro{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0"><i class="fas fa-credit-card me-2"></i>Payment Methods</h4>
+                    <a href="{% url 'payments:add_payment_method' %}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus-circle me-1"></i>Add New
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if methods %}
+                        {% for method in methods %}
+                            <div class="mb-3 p-3 border border-secondary rounded">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h5 class="mb-1">
+                                            {% if method.method_type == 'MPESA' %}
+                                                <i class="fas fa-mobile-alt text-success me-2"></i>
+                                            {% elif method.method_type == 'PAYPAL' %}
+                                                <i class="fab fa-paypal text-primary me-2"></i>
+                                            {% elif method.method_type == 'CRYPTO' %}
+                                                <i class="fab fa-bitcoin text-warning me-2"></i>
+                                            {% elif method.method_type == 'BANK' %}
+                                                <i class="fas fa-university text-info me-2"></i>
+                                            {% endif %}
+                                            {{ method.get_method_type_display }}
+                                            {% if method.is_default %}
+                                                <span class="badge bg-success ms-2">Default</span>
+                                            {% endif %}
+                                        </h5>
+                                        <p class="mb-0 text-secondary">
+                                            {% if method.method_type == 'MPESA' %}
+                                                {{ method.mpesa_phone }}
+                                            {% elif method.method_type == 'PAYPAL' %}
+                                                {{ method.paypal_email }}
+                                            {% elif method.method_type == 'CRYPTO' %}
+                                                {{ method.crypto_address|truncatechars:20 }} ({{ method.get_crypto_network_display }})
+                                            {% elif method.method_type == 'BANK' %}
+                                                {{ method.bank_name }} - {{ method.bank_account_number }}
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        {% if not method.is_default %}
+                                            <a href="{% url 'payments:set_default_method' method.id %}" class="btn btn-sm btn-outline-success">
+                                                Set Default
+                                            </a>
+                                        {% endif %}
+                                        <a href="{% url 'payments:delete_payment_method' method.id %}" class="btn btn-sm btn-outline-danger">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-center text-secondary py-4">
+                            <i class="fas fa-credit-card fa-3x mb-3"></i><br>
+                            No payment methods saved yet.
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

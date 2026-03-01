@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit Trade - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- Header -->
+            <div class="binance-card mb-4" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-edit me-2" style="color: var(--primary-orange);"></i>Edit Trade</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <!-- Trade Details -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Symbol</label>
+                                <input type="text" name="symbol" class="form-control" value="{{ trade.symbol }}" readonly>
+                                <small class="text-white-50">Symbol cannot be changed</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Trade Type</label>
+                                <input type="text" class="form-control" value="{{ trade.trade_type }}" readonly>
+                            </div>
+                        </div>
+
+                        <!-- Entry Details -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label">Entry Price</label>
+                                <input type="number" name="entry_price" class="form-control" step="0.000001" value="{{ trade.entry_price }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Quantity</label>
+                                <input type="number" name="quantity" class="form-control" step="0.000001" value="{{ trade.quantity }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Leverage</label>
+                                <input type="number" name="leverage" class="form-control" min="1" max="125" value="{{ trade.leverage }}" required>
+                            </div>
+                        </div>
+
+                        <!-- Exit Details -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Exit Price</label>
+                                <input type="number" name="exit_price" class="form-control" step="0.000001" value="{{ trade.exit_price|default:'' }}">
+                                <small class="text-white-50">Leave empty if trade is still open</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Margin</label>
+                                <input type="number" name="margin" class="form-control" step="0.01" value="{{ trade.margin }}" required>
+                            </div>
+                        </div>
+
+                        <!-- PnL (Auto-calculated) -->
+                        <div class="binance-card mb-4 p-3" style="background: rgba(255,165,0,0.1);">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span class="text-white-50">Current PnL:</span>
+                                        <span class="fw-bold" id="previewPnl">
+                                            {% if trade.pnl %}
+                                                <span class="{% if trade.pnl > 0 %}price-up{% else %}price-down{% endif %}">
+                                                    ${{ trade.pnl|floatformat:2 }}
+                                                </span>
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="d-flex justify-content-between">
+                                        <span class="text-white-50">PnL %:</span>
+                                        <span class="fw-bold" id="previewPnlPct">
+                                            {% if trade.pnl_percentage %}
+                                                <span class="{% if trade.pnl_percentage > 0 %}price-up{% else %}price-down{% endif %}">
+                                                    {{ trade.pnl_percentage|floatformat:2 }}%
+                                                </span>
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="mb-4">
+                            <label class="form-label">Notes</label>
+                            <textarea name="notes" class="form-control" rows="4">{{ trade.notes }}</textarea>
+                        </div>
+
+                        <!-- Submit Buttons -->
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'trading:trade_history' %}" class="btn btn-glass">Cancel</a>
+                            <button type="submit" class="btn btn-deposit">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Calculator Card -->
+            <div class="binance-card" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-calculator me-2" style="color: var(--primary-orange);"></i>Trade Calculator</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-white-50">Position Size:</span>
+                                <span class="fw-bold" id="calcPositionSize">$0.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-white-50">Required Margin:</span>
+                                <span class="fw-bold" id="calcMargin">$0.00</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-white-50">Liquidation Price:</span>
+                                <span class="fw-bold" id="calcLiquidation">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function calculateTrade() {
+        const entryPrice = parseFloat($('input[name="entry_price"]').val()) || 0;
+        const quantity = parseFloat($('input[name="quantity"]').val()) || 0;
+        const leverage = parseFloat($('input[name="leverage"]').val()) || 1;
+        const tradeType = '{{ trade.trade_type }}';
+        const exitPrice = parseFloat($('input[name="exit_price"]').val()) || 0;
+
+        if (entryPrice > 0 && quantity > 0) {
+            const positionSize = entryPrice * quantity;
+            const margin = positionSize / leverage;
+            
+            $('#calcPositionSize').text('$' + positionSize.toFixed(2));
+            $('#calcMargin').text('$' + margin.toFixed(2));
+            
+            let liqPrice;
+            if (tradeType === 'LONG') {
+                liqPrice = entryPrice * (1 - 1/leverage);
+            } else {
+                liqPrice = entryPrice * (1 + 1/leverage);
+            }
+            $('#calcLiquidation').text('$' + liqPrice.toFixed(2));
+
+            if (exitPrice > 0) {
+                let pnl;
+                if (tradeType === 'LONG') {
+                    pnl = (exitPrice - entryPrice) * quantity;
+                } else {
+                    pnl = (entryPrice - exitPrice) * quantity;
+                }
+                const pnlPct = (pnl / margin) * 100;
+                
+                $('#previewPnl').html(`<span class="${pnl >= 0 ? 'price-up' : 'price-down'}">$${pnl.toFixed(2)}</span>`);
+                $('#previewPnlPct').html(`<span class="${pnl >= 0 ? 'price-up' : 'price-down'}">${pnlPct.toFixed(2)}%</span>`);
+            }
+        }
+    }
+
+    $('input[name="entry_price"], input[name="quantity"], input[name="leverage"], input[name="exit_price"]').on('input', calculateTrade);
+    calculateTrade();
+</script>
+{% endblock %}

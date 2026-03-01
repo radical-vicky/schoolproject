@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - CryptoSignal Pro{% endblock %}
+
+{% block content %}
+<!-- Activation Warning -->
+{% if not user.account_activated %}
+<div class="alert alert-warning alert-dismissible fade show mb-4" role="alert">
+    <div class="d-flex align-items-center">
+        <i class="fas fa-exclamation-triangle fa-2x me-3"></i>
+        <div>
+            <h5 class="alert-heading mb-1">Account Activation Required</h5>
+            <p class="mb-0">
+                Your account is not activated yet. 
+                <a href="{% url 'accounts:activate_account' %}" class="alert-link">Activate now</a> 
+                to access all features including:
+                <ul class="mt-2 mb-0">
+                    <li>Premium trading signals</li>
+                    <li>Community posting</li>
+                    <li>Earn from your content</li>
+                    <li>Withdraw your earnings</li>
+                </ul>
+            </p>
+        </div>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<div class="container mt-4">
+    <h1 class="mb-4">Dashboard</h1>
+    
+    <!-- Stats Cards -->
+    <div class="row">
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-wallet fa-2x mb-2" style="color: var(--accent-primary);"></i>
+                    <h5>Balance</h5>
+                    <h3>${{ user.available_balance|default:"0.00" }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-chart-line fa-2x mb-2" style="color: var(--success);"></i>
+                    <h5>Total Earnings</h5>
+                    <h3>${{ user.total_earnings|default:"0.00" }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-check-circle fa-2x mb-2" style="color: var(--warning);"></i>
+                    <h5>Account Status</h5>
+                    {% if user.account_activated %}
+                        <span class="badge bg-success">Activated</span>
+                    {% else %}
+                        <span class="badge bg-warning">Pending</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-crown fa-2x mb-2" style="color: var(--accent-secondary);"></i>
+                    <h5>Subscription</h5>
+                    {% if user.subscription_active %}
+                        <span class="badge bg-success">Active</span>
+                    {% else %}
+                        <span class="badge bg-danger">Inactive</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Profile Info Section -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Profile Information</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Username:</strong> {{ user.username }}</p>
+                    <p><strong>Email:</strong> {{ user.email }}</p>
+                    <p><strong>Phone:</strong> {{ user.phone_number|default:"Not verified" }}</p>
+                    <p><strong>Member since:</strong> {{ user.date_joined|date:"F j, Y" }}</p>
+                    <a href="{% url 'accounts:edit_profile' %}" class="btn btn-primary btn-sm">
+                        <i class="fas fa-edit me-2"></i>Edit Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <a href="{% url 'signals:list' %}" class="btn btn-primary me-2 mb-2">
+                        <i class="fas fa-chart-line me-2"></i>View Signals
+                    </a>
+                    <a href="{% url 'accounts:wallet_settings' %}" class="btn btn-outline-primary me-2 mb-2">
+                        <i class="fas fa-wallet me-2"></i>Wallet Settings
+                    </a>
+                    <a href="{% url 'accounts:verify_phone' %}" class="btn btn-outline-primary me-2 mb-2">
+                        <i class="fas fa-phone me-2"></i>Verify Phone
+                    </a>
+                    <a href="{% url 'accounts:referral_program' %}" class="btn btn-outline-primary mb-2">
+                        <i class="fas fa-gift me-2"></i>Referrals
+                    </a>
+                    
+                    {% if not user.account_activated %}
+                        <a href="{% url 'accounts:activate_account' %}" class="btn btn-warning mt-2 w-100">
+                            <i class="fas fa-unlock-alt me-2"></i>Activate Account - $10
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Statistics Section -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Your Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 text-center">
+                            <h3>{{ profile.total_posts|default:"0" }}</h3>
+                            <p class="text-secondary">Posts</p>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <h3>{{ profile.total_views|default:"0" }}</h3>
+                            <p class="text-secondary">Total Views</p>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <h3>{{ profile.total_likes_received|default:"0" }}</h3>
+                            <p class="text-secondary">Likes Received</p>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <h3>{{ profile.total_comments_received|default:"0" }}</h3>
+                            <p class="text-secondary">Comments Received</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Activation Benefits (shown only if not activated) -->
+    {% if not user.account_activated %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card border-warning">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="fas fa-star me-2"></i>Why Activate Your Account?</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 text-center mb-3">
+                            <i class="fas fa-chart-line fa-3x text-success mb-2"></i>
+                            <h6>Premium Signals</h6>
+                            <p class="small text-secondary">Access to all trading signals</p>
+                        </div>
+                        <div class="col-md-4 text-center mb-3">
+                            <i class="fas fa-users fa-3x text-info mb-2"></i>
+                            <h6>Community Features</h6>
+                            <p class="small text-secondary">Post, comment, and interact</p>
+                        </div>
+                        <div class="col-md-4 text-center mb-3">
+                            <i class="fas fa-dollar-sign fa-3x text-warning mb-2"></i>
+                            <h6>Earn Money</h6>
+                            <p class="small text-secondary">Get paid for your content</p>
+                        </div>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="{% url 'accounts:activate_account' %}" class="btn btn-warning btn-lg">
+                            <i class="fas fa-unlock-alt me-2"></i>Activate Now - Only $10
+                        </a>
+                        <p class="mt-2 small text-secondary">One-time payment, lifetime access</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

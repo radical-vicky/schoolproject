@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Open Trade - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- Header -->
+            <div class="binance-card mb-4" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-exchange-alt me-2" style="color: var(--primary-orange);"></i>Open New Trade</h5>
+                </div>
+            </div>
+
+            <!-- Signal Info (if coming from signal) -->
+            {% if signal %}
+            <div class="binance-card mb-4" data-aos="fade-up" style="border-color: var(--primary-orange);">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-info-circle fa-2x me-3" style="color: var(--primary-orange);"></i>
+                        <div>
+                            <h6 class="mb-1">Opening trade from signal #{{ signal.id }}</h6>
+                            <p class="mb-0 text-white-50">
+                                {{ signal.symbol }} {{ signal.position_type }} | Entry: ${{ signal.entry_min|floatformat:2 }} | TP: ${{ signal.tp1|floatformat:2 }} | SL: ${{ signal.stop_loss|floatformat:2 }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Trade Form -->
+            <div class="binance-card" data-aos="fade-up">
+                <div class="card-body">
+                    <form method="post" id="tradeForm">
+                        {% csrf_token %}
+                        
+                        <!-- Basic Info -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label">Symbol</label>
+                                <select name="symbol" class="form-control" required id="symbolSelect">
+                                    <option value="">Select Pair</option>
+                                    <option value="BTCUSDT" {% if request.GET.symbol == 'BTCUSDT' %}selected{% endif %}>BTC/USDT</option>
+                                    <option value="ETHUSDT" {% if request.GET.symbol == 'ETHUSDT' %}selected{% endif %}>ETH/USDT</option>
+                                    <option value="BNBUSDT" {% if request.GET.symbol == 'BNBUSDT' %}selected{% endif %}>BNB/USDT</option>
+                                    <option value="SOLUSDT" {% if request.GET.symbol == 'SOLUSDT' %}selected{% endif %}>SOL/USDT</option>
+                                    <option value="ADAUSDT" {% if request.GET.symbol == 'ADAUSDT' %}selected{% endif %}>ADA/USDT</option>
+                                    <option value="XRPUSDT" {% if request.GET.symbol == 'XRPUSDT' %}selected{% endif %}>XRP/USDT</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Position Type</label>
+                                <select name="trade_type" class="form-control" required id="tradeType">
+                                    <option value="LONG" {% if request.GET.trade_type == 'LONG' %}selected{% endif %}>Long 📈</option>
+                                    <option value="SHORT" {% if request.GET.trade_type == 'SHORT' %}selected{% endif %}>Short 📉</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Leverage</label>
+                                <input type="number" name="leverage" class="form-control" min="1" max="125" value="{{ request.GET.leverage|default:'1' }}" required id="leverage">
+                            </div>
+                        </div>
+
+                        <!-- Entry Details -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label">Entry Price</label>
+                                <input type="number" name="entry_price" class="form-control" step="0.000001" value="{{ request.GET.entry_price|default:'' }}" required id="entryPrice">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Quantity</label>
+                                <input type="number" name="quantity" class="form-control" step="0.000001" value="{{ request.GET.quantity|default:'0.001' }}" required id="quantity">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Margin (USDT)</label>
+                                <input type="number" name="margin" class="form-control" step="0.01" value="{{ request.GET.margin|default:'100' }}" required id="margin">
+                            </div>
+                        </div>
+
+                        <!-- Stop Loss & Take Profit -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Stop Loss (Optional)</label>
+                                <input type="number" name="stop_loss" class="form-control" step="0.000001" value="{{ request.GET.stop_loss|default:'' }}" id="stopLoss">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Take Profit (Optional)</label>
+                                <input type="number" name="take_profit" class="form-control" step="0.000001" value="{{ request.GET.take_profit|default:'' }}" id="takeProfit">
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="mb-4">
+                            <label class="form-label">Notes (Optional)</label>
+                            <textarea name="notes" class="form-control" rows="3" placeholder="Add any notes about this trade..."></textarea>
+                        </div>
+
+                        <!-- Trade Calculator -->
+                        <div class="binance-card mb-4 p-3" style="background: rgba(255,165,0,0.1);">
+                            <h6 class="mb-3">Trade Calculator</h6>
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="text-center">
+                                        <div class="text-white-50 small">Position Size</div>
+                                        <div class="h6" id="positionSize">$0.00</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="text-center">
+                                        <div class="text-white-50 small">Margin Required</div>
+                                        <div class="h6" id="marginRequired">$0.00</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="text-center">
+                                        <div class="text-white-50 small">Liquidation Price</div>
+                                        <div class="h6" id="liquidationPrice">$0.00</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="text-center">
+                                        <div class="text-white-50 small">Risk (2%)</div>
+                                        <div class="h6" id="riskAmount">$0.00</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Risk Warning -->
+                        <div class="alert alert-warning mb-4">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Trading involves significant risk. Never risk more than you can afford to lose.
+                        </div>
+
+                        <!-- Submit Buttons -->
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'trading:active_trades' %}" class="btn btn-glass">Cancel</a>
+                            <button type="submit" class="btn btn-deposit">Open Trade</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Trading Tips -->
+            <div class="binance-card mt-4" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-lightbulb me-2" style="color: var(--primary-orange);"></i>Trading Tips</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Never risk more than 1-2% of your account per trade</li>
+                        <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Always use stop losses to protect your capital</li>
+                        <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Calculate position size based on your risk tolerance</li>
+                        <li class="mb-2"><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Keep a trading journal to track performance</li>
+                        <li><i class="fas fa-check-circle me-2" style="color: var(--primary-orange);"></i>Follow your trading plan, not your emotions</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function calculateTrade() {
+        const entryPrice = parseFloat($('#entryPrice').val()) || 0;
+        const quantity = parseFloat($('#quantity').val()) || 0;
+        const leverage = parseFloat($('#leverage').val()) || 1;
+        const margin = parseFloat($('#margin').val()) || 0;
+        const tradeType = $('#tradeType').val();
+
+        if (entryPrice > 0 && quantity > 0 && margin > 0) {
+            const positionSize = entryPrice * quantity;
+            const calculatedMargin = positionSize / leverage;
+            
+            $('#positionSize').text('$' + positionSize.toFixed(2));
+            $('#marginRequired').text('$' + calculatedMargin.toFixed(2));
+            
+            let liqPrice;
+            if (tradeType === 'LONG') {
+                liqPrice = entryPrice * (1 - 1/leverage);
+            } else {
+                liqPrice = entryPrice * (1 + 1/leverage);
+            }
+            $('#liquidationPrice').text('$' + liqPrice.toFixed(2));
+            
+            const riskAmount = margin * 0.02;
+            $('#riskAmount').text('$' + riskAmount.toFixed(2));
+        }
+    }
+
+    $('#entryPrice, #quantity, #leverage, #margin, #tradeType').on('input', calculateTrade);
+    calculateTrade();
+
+    $('#tradeForm').submit(function(e) {
+        const margin = parseFloat($('#margin').val());
+        const userBalance = {{ user.available_balance|default:0 }};
+        
+        if (margin > userBalance) {
+            e.preventDefault();
+            alert(`Insufficient balance. You have $${userBalance.toFixed(2)} available.`);
+        }
+    });
+</script>
+{% endblock %}

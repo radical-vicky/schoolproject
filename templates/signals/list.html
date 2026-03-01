@@ -1,0 +1,310 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Trading Signals - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Header with Stats -->
+    <div class="row mb-4" data-aos="fade-up">
+        <div class="col-12">
+            <div class="binance-card">
+                <div class="d-flex flex-wrap align-items-center justify-content-between">
+                    <div>
+                        <h1 class="display-6 fw-bold mb-1">Trading Signals</h1>
+                        <p class="text-white-50 mb-0">Real-time trading signals from professional analysts</p>
+                    </div>
+                    <div class="d-flex gap-4 mt-3 mt-md-0">
+                        <div class="text-center">
+                            <div class="stat-number">{{ total_signals|default:"1,234" }}</div>
+                            <div class="stat-label">Total Signals</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="stat-number">{{ active_signals|default:"567" }}</div>
+                            <div class="stat-label">Active</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="stat-number">{{ success_rate|default:"78.5" }}%</div>
+                            <div class="stat-label">Success Rate</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters and Search -->
+    <div class="row mb-4" data-aos="fade-up" data-aos-delay="50">
+        <div class="col-12">
+            <div class="binance-card">
+                <form method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Symbol</label>
+                        <select name="symbol" class="form-control">
+                            <option value="">All Symbols</option>
+                            {% for value, label in filter_form.fields.symbol.choices %}
+                                {% if value %}
+                                    <option value="{{ value }}" {% if request.GET.symbol == value %}selected{% endif %}>{{ label }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Type</label>
+                        <select name="position_type" class="form-control">
+                            <option value="">All Types</option>
+                            <option value="LONG" {% if request.GET.position_type == 'LONG' %}selected{% endif %}>Long 📈</option>
+                            <option value="SHORT" {% if request.GET.position_type == 'SHORT' %}selected{% endif %}>Short 📉</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Timeframe</label>
+                        <select name="timeframe" class="form-control">
+                            <option value="">All</option>
+                            <option value="15m" {% if request.GET.timeframe == '15m' %}selected{% endif %}>15m</option>
+                            <option value="1h" {% if request.GET.timeframe == '1h' %}selected{% endif %}>1h</option>
+                            <option value="4h" {% if request.GET.timeframe == '4h' %}selected{% endif %}>4h</option>
+                            <option value="1d" {% if request.GET.timeframe == '1d' %}selected{% endif %}>1d</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Premium</label>
+                        <select name="premium" class="form-control">
+                            <option value="">All</option>
+                            <option value="true" {% if request.GET.premium == 'true' %}selected{% endif %}>Premium Only</option>
+                            <option value="false" {% if request.GET.premium == 'false' %}selected{% endif %}>Free Only</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-deposit w-100 me-2">
+                            <i class="fas fa-search me-2"></i>Apply Filters
+                        </button>
+                        <a href="{% url 'signals:list' %}" class="btn btn-glass w-100">
+                            <i class="fas fa-times me-2"></i>Clear
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Signal Button (for authenticated users) -->
+    {% if user.is_authenticated %}
+    <div class="row mb-4" data-aos="fade-up">
+        <div class="col-12 text-end">
+            <a href="{% url 'signals:create' %}" class="btn btn-deposit">
+                <i class="fas fa-plus-circle me-2"></i>Create New Signal
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Signals Grid -->
+    <div class="row g-4">
+        {% for signal in page_obj %}
+        <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="{{ forloop.counter|add:'100' }}">
+            <div class="binance-card h-100 signal-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0">{{ signal.symbol }}</h5>
+                        <small class="text-white-50">by {{ signal.created_by.username }}</small>
+                    </div>
+                    <span class="badge {% if signal.position_type == 'LONG' %}price-up{% else %}price-down{% endif %}">
+                        {{ signal.position_type }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <!-- Signal Stats -->
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="rank-badge">{{ signal.timeframe }}</span>
+                        {% if signal.is_premium %}
+                            <span class="badge" style="background: var(--primary-orange); color: #000;">
+                                <i class="fas fa-crown me-1"></i>${{ signal.price }}
+                            </span>
+                        {% else %}
+                            <span class="rank-badge">Free</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Entry/TP/SL -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-white-50">Entry:</span>
+                            <span class="fw-bold">${{ signal.entry_min|floatformat:2 }}{% if signal.entry_max %} - ${{ signal.entry_max|floatformat:2 }}{% endif %}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-white-50">TP1:</span>
+                            <span class="fw-bold price-up">${{ signal.tp1|floatformat:2 }}</span>
+                        </div>
+                        {% if signal.tp2 %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-white-50">TP2:</span>
+                            <span class="fw-bold price-up">${{ signal.tp2|floatformat:2 }}</span>
+                        </div>
+                        {% endif %}
+                        <div class="d-flex justify-content-between">
+                            <span class="text-white-50">SL:</span>
+                            <span class="fw-bold price-down">${{ signal.stop_loss|floatformat:2 }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Risk/Reward -->
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-white-50">R:R Ratio:</span>
+                        <span class="fw-bold {% if signal.risk_reward_ratio >= 2 %}price-up{% elif signal.risk_reward_ratio >= 1.5 %}text-warning{% else %}price-down{% endif %}">
+                            1:{{ signal.risk_reward_ratio }}
+                        </span>
+                    </div>
+
+                    <!-- Social Stats -->
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <i class="far fa-eye me-1 text-white-50"></i>
+                            <span class="small">{{ signal.views }}</span>
+                        </div>
+                        <div>
+                            <i class="far fa-heart me-1 text-white-50"></i>
+                            <span class="small">{{ signal.total_likes }}</span>
+                        </div>
+                        <div>
+                            <i class="far fa-comment me-1 text-white-50"></i>
+                            <span class="small">{{ signal.comments.count }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Chart Image Preview -->
+                    {% if signal.chart_image %}
+                    <div class="mb-3 text-center">
+                        <img src="{{ signal.chart_image.url }}" class="img-fluid rounded" style="max-height: 100px;" alt="Chart">
+                    </div>
+                    {% endif %}
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex gap-2 mt-3">
+                        <a href="{% url 'signals:detail' signal.id %}" class="btn btn-glass flex-grow-1">
+                            <i class="fas fa-eye me-2"></i>View
+                        </a>
+                        {% if user.is_authenticated %}
+                            <button class="btn btn-glass like-button" data-signal-id="{{ signal.id }}">
+                                <i class="{% if user in signal.likes.all %}fas{% else %}far{% endif %} fa-heart"></i>
+                            </button>
+                        {% endif %}
+                        {% if signal.is_premium and user.is_authenticated and user not in signal.purchased_by.all %}
+                            <a href="{% url 'signals:purchase' signal.id %}" class="btn btn-deposit">
+                                <i class="fas fa-shopping-cart"></i>
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-footer text-white-50 small">
+                    <i class="far fa-clock me-1"></i>{{ signal.created_at|timesince }} ago
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5" data-aos="fade-up">
+            <i class="fas fa-chart-line fa-4x mb-3 text-white-50"></i>
+            <h3>No Signals Found</h3>
+            <p class="text-white-50">There are no trading signals matching your criteria.</p>
+            {% if user.is_authenticated %}
+                <a href="{% url 'signals:create' %}" class="btn btn-deposit mt-3">
+                    <i class="fas fa-plus-circle me-2"></i>Create Your First Signal
+                </a>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="row mt-4" data-aos="fade-up">
+        <div class="col-12">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    // Like button functionality
+    $('.like-button').click(function(e) {
+        e.preventDefault();
+        var button = $(this);
+        var signalId = button.data('signal-id');
+        
+        $.ajax({
+            url: '{% url "signals:like" 0 %}'.replace('0', signalId),
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    var icon = button.find('i');
+                    if (response.liked) {
+                        icon.removeClass('far').addClass('fas');
+                    } else {
+                        icon.removeClass('fas').addClass('far');
+                    }
+                }
+            }
+        });
+    });
+</script>
+
+<style>
+    .signal-card {
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .signal-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--primary-orange) !important;
+    }
+    
+    .page-link {
+        background: rgba(0, 0, 0, 0.4) !important;
+        border: 1px solid var(--glass-border) !important;
+        color: var(--text-muted) !important;
+    }
+    
+    .page-link:hover {
+        background: rgba(255, 165, 0, 0.2) !important;
+        color: var(--text-light) !important;
+    }
+    
+    .page-item.active .page-link {
+        background: var(--primary-orange) !important;
+        color: #000 !important;
+    }
+</style>
+{% endblock %}

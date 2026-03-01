@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit Post - VJCryptoSystem{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- Header -->
+            <div class="binance-card mb-4" data-aos="fade-up">
+                <div class="binance-card-header">
+                    <h5 class="binance-card-title"><i class="fas fa-edit me-2" style="color: var(--primary-orange);"></i>Edit Post</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <!-- Post Type -->
+                        <div class="mb-4">
+                            <label class="form-label">Post Type</label>
+                            <select name="post_type" class="form-control" required>
+                                <option value="SIGNAL" {% if post.post_type == 'SIGNAL' %}selected{% endif %}>Trading Signal</option>
+                                <option value="ANALYSIS" {% if post.post_type == 'ANALYSIS' %}selected{% endif %}>Market Analysis</option>
+                                <option value="EDUCATION" {% if post.post_type == 'EDUCATION' %}selected{% endif %}>Educational</option>
+                                <option value="NEWS" {% if post.post_type == 'NEWS' %}selected{% endif %}>Crypto News</option>
+                                <option value="GENERAL" {% if post.post_type == 'GENERAL' %}selected{% endif %}>General Discussion</option>
+                            </select>
+                        </div>
+
+                        <!-- Title -->
+                        <div class="mb-4">
+                            <label class="form-label">Title</label>
+                            <input type="text" name="title" class="form-control" value="{{ post.title }}" maxlength="200" required>
+                        </div>
+
+                        <!-- Content -->
+                        <div class="mb-4">
+                            <label class="form-label">Content</label>
+                            <textarea name="content" class="form-control" rows="8" required>{{ post.content }}</textarea>
+                        </div>
+
+                        <!-- Current Media -->
+                        {% if post.image or post.video %}
+                        <div class="mb-4">
+                            <label class="form-label">Current Media</label>
+                            <div class="row g-3">
+                                {% if post.image %}
+                                <div class="col-md-6">
+                                    <div class="position-relative">
+                                        <img src="{{ post.image.url }}" class="img-fluid rounded" style="max-height: 150px;" alt="Current image">
+                                        <div class="mt-2">
+                                            <label class="text-white-50">
+                                                <input type="checkbox" name="image-clear"> Remove image
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                {% if post.video %}
+                                <div class="col-md-6">
+                                    <div class="position-relative">
+                                        <video class="img-fluid rounded" style="max-height: 150px;" controls>
+                                            <source src="{{ post.video.url }}" type="video/mp4">
+                                        </video>
+                                        <div class="mt-2">
+                                            <label class="text-white-50">
+                                                <input type="checkbox" name="video-clear"> Remove video
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- New Media Upload -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">New Image (Optional)</label>
+                                <input type="file" name="image" class="form-control" accept="image/*">
+                                <small class="text-white-50">Leave empty to keep current image</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">New Video (Optional)</label>
+                                <input type="file" name="video" class="form-control" accept="video/*">
+                                <small class="text-white-50">Leave empty to keep current video</small>
+                            </div>
+                        </div>
+
+                        <!-- Related Signal -->
+                        <div class="mb-4">
+                            <label class="form-label">Related Signal (Optional)</label>
+                            <select name="related_signal" class="form-control">
+                                <option value="">None</option>
+                                {% for signal in user.signals_created.all %}
+                                    <option value="{{ signal.id }}" {% if post.related_signal.id == signal.id %}selected{% endif %}>
+                                        {{ signal.symbol }} - {{ signal.created_at|date:"Y-m-d" }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Submit Buttons -->
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'social:post_detail' post.id %}" class="btn btn-glass">Cancel</a>
+                            <button type="submit" class="btn btn-deposit">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

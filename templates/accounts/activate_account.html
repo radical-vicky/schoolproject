@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Activate Account - CryptoSignal Pro{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-warning">
+                    <h4 class="mb-0"><i class="fas fa-unlock-alt me-2"></i>Activate Your Account</h4>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-check-circle fa-4x text-warning mb-3"></i>
+                        <h3>One-time Activation Fee</h3>
+                        <h2 class="text-warning">${{ activation.activation_fee }}</h2>
+                        <p class="text-secondary">Pay once, access forever</p>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <div class="d-flex justify-content-between">
+                            <span>Your Balance:</span>
+                            <span class="fw-bold {% if user_balance >= activation.activation_fee %}text-success{% else %}text-danger{% endif %}">
+                                ${{ user_balance }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Select Payment Method</label>
+                            <select name="payment_method" class="form-select" required>
+                                <option value="">Choose payment method</option>
+                                <option value="BALANCE">Account Balance (${{ user_balance }})</option>
+                                <option value="MPESA">M-Pesa</option>
+                                <option value="PAYPAL">PayPal</option>
+                            </select>
+                        </div>
+                        
+                        <div class="alert alert-success">
+                            <i class="fas fa-gift me-2"></i>
+                            <strong>Bonus:</strong> Get $5 bonus when you activate today!
+                        </div>
+                        
+                        <button type="submit" class="btn btn-warning w-100 py-3">
+                            <i class="fas fa-unlock-alt me-2"></i>
+                            Pay ${{ activation.activation_fee }} & Activate Account
+                        </button>
+                    </form>
+                    
+                    <div class="text-center mt-3">
+                        <a href="{% url 'accounts:activation_required' %}" class="text-secondary">Cancel</a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Benefits Card -->
+            <div class="card mt-4">
+                <div class="card-header bg-dark">
+                    <h5 class="mb-0"><i class="fas fa-star text-warning me-2"></i>What you get</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <div class="text-center">
+                                <i class="fas fa-chart-line fa-2x text-success mb-2"></i>
+                                <h6>Premium Signals</h6>
+                                <small class="text-secondary">Access to all signals</small>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="text-center">
+                                <i class="fas fa-users fa-2x text-info mb-2"></i>
+                                <h6>Community Posts</h6>
+                                <small class="text-secondary">Create & interact</small>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="text-center">
+                                <i class="fas fa-dollar-sign fa-2x text-warning mb-2"></i>
+                                <h6>Earn Money</h6>
+                                <small class="text-secondary">From your content</small>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="text-center">
+                                <i class="fas fa-gift fa-2x text-primary mb-2"></i>
+                                <h6>Referral Program</h6>
+                                <small class="text-secondary">Earn commissions</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Money Back Guarantee -->
+            <div class="card mt-4">
+                <div class="card-body text-center">
+                    <i class="fas fa-shield-alt fa-2x text-success mb-2"></i>
+                    <h6>7-Day Money-Back Guarantee</h6>
+                    <p class="small text-secondary mb-0">
+                        Not satisfied? Get a full refund within 7 days.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Add any additional JavaScript if needed
+    document.querySelector('select[name="payment_method"]').addEventListener('change', function() {
+        if (this.value === 'BALANCE') {
+            // Check if balance is sufficient
+            const userBalance = {{ user_balance }};
+            const fee = {{ activation.activation_fee }};
+            
+            if (userBalance < fee) {
+                alert(`Insufficient balance. You need $${fee} but have $${userBalance}. Please deposit funds first.`);
+                this.value = '';
+            }
+        }
+    });
+</script>
+{% endblock %}
